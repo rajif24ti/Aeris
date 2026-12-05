@@ -2,7 +2,7 @@
 
 Aeris adalah dashboard web untuk mengklasifikasikan kualitas udara ke kategori **US AQI** memakai tiga model machine learning: **KNN**, **SVM**, dan **Naive Bayes**. Model dilatih dengan data polutan per jam Kota Pekanbaru dari Open-Meteo (19 Juli – 19 Oktober 2026).
 
-🔗 **Demo:** aeris-aqi.netlify.app
+🔗 **Demo:** https://aeris-aqi.netlify.app
 
 > Proyek ini dibuat untuk pembelajaran (Individual Project mata kuliah Machine Learning), bukan sebagai dasar keputusan kesehatan.
 
