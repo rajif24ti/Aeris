@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Aeris – Dashboard Klasifikasi Kualitas Udara</title>
+    <link rel="icon" type="image/png" href="icon/aeris-logo-icon.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
+        integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD"
+        crossorigin="anonymous"></script>
+    <script>window.Chart || document.write('<script src="lib/chart.umd.min.js"><\/script>');</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+        integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"
+        crossorigin="anonymous"></script>
+    <script>window.XLSX || document.write('<script src="lib/xlsx.full.min.js"><\/script>');</script>
+    <script src="model.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .example-box {
+            border: 1px solid var(--bd);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin: 12px 0 14px;
+            background: color-mix(in srgb, var(--ac) 5%, var(--card))
+        }
+
+        .example-box h3 {
+            margin-top: 0
+        }
+
+        .example-box .sc {
+            max-height: none
+        }
+
+        table.example-table {
+            min-width: 0;
+            width: auto;
+            max-width: 100%
+        }
+
+        table.example-table td:first-child {
+            text-align: right;
+            font-variant-numeric: tabular-nums
+        }
+
+        table.example-table th:last-child {
+            text-align: left
+        }
+
+        ol.steps {
+            margin: 4px 0 10px;
+            padding-left: 20px;
+            font-size: .85rem
+        }
+
+        ol.steps li {
+            margin: 4px 0
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="in">
+            <div class="brand">
+                <img class="logo" src="icon/aeris-logo-icon.png" alt="Logo Aeris" width="48" height="48">
+                <div>
+                    <h1>Aeris</h1>
+                    <p>Dashboard klasifikasi kualitas udara: KNN, SVM, dan Naive Bayes</p>
+                </div>
+            </div>
+            <nav id="nav"><button data-t="dashboard">Dashboard</button><button data-t="kinerja">Kinerja
+                    Model</button><button data-t="profil">Profil</button></nav>
+        </div>
+    </header>
+    <main>
+        <section id="dashboard">
+            <div class="stepper" id="stepper" aria-label="Tahapan penggunaan dashboard">
+                <button type="button" class="step-pill on" id="st1" data-target="step-1">
+                    <span class="step-num">1</span>
+                    <span class="step-meta"><strong>Ambil Data Open-Meteo</strong><span>Langsung dari web, tanpa
+                            unduh file</span></span>
+                </button>
+                <button type="button" class="step-pill on" id="st2" data-target="step-2">
+                    <span class="step-num">2</span>
+                    <span class="step-meta"><strong>Atau Masukkan Data</strong><span>Unggah file, data contoh, atau
+                            manual</span></span>
+                </button>
+                <button type="button" class="step-pill wait" id="st3" data-target="res">
+                    <span class="step-num">3</span>
+                    <span class="step-meta"><strong>Dashboard &amp; Lokasi</strong><span>Hasil model, AQI, ISPU &amp;
+                            unduh</span></span>
+                </button>
+            </div>
+
+            <div class="card" id="step-1">
+                <span class="eyebrow">LANGKAH 1 · CARA TERCEPAT</span>
+                <h2>Ambil data polutan langsung dari Open-Meteo</h2>
+                <p class="mu" style="margin:0 0 12px">Pilih lokasi dan periode. Data per jam diambil dari Open-Meteo Air
+                    Quality API, lalu langsung diklasifikasikan. Rata-rata 24 jam dihitung otomatis.</p>
+                <div class="om-grid">
+                    <div class="om-search">
+                        <label for="om-city">Cari kota</label>
+                        <div class="inline-field">
+                            <input id="om-city" type="search" placeholder="contoh: Pekanbaru, Dumai, Jakarta"
+                                autocomplete="off">
+                            <button class="b" type="button" id="om-find">Cari</button>
+                        </div>
+                        <div class="om-results" id="om-results" role="list"></div>
+                    </div>
+                    <div><label for="om-lat">Lintang</label><input id="om-lat" type="number" min="-90" max="90"
+                            step="0.0001" value="0.5"></div>
+                    <div><label for="om-lon">Bujur</label><input id="om-lon" type="number" min="-180" max="180"
+                            step="0.0001" value="101.4"></div>
+                    <div>
+                        <label for="om-period">Periode</label>
+                        <select id="om-period">
+                            <option value="1">24 jam terakhir (kondisi sekarang)</option>
+                            <option value="7" selected>7 hari terakhir</option>
+                            <option value="30">30 hari terakhir</option>
+                            <option value="90">90 hari terakhir</option>
+                            <option value="custom">Rentang tanggal sendiri</option>
+                        </select>
+                    </div>
+                    <div class="om-dates" id="om-dates" hidden>
+                        <div><label for="om-start">Dari tanggal</label><input id="om-start" type="date"></div>
+                        <div><label for="om-end">Sampai tanggal</label><input id="om-end" type="date"></div>
+                    </div>
+                </div>
+                <div class="row" style="margin-top:12px">
+                    <button class="b p" type="button" id="om-go">Ambil &amp; klasifikasikan</button>
+                    <span class="mu" id="om-picked">Lokasi: Pekanbaru (0,5; 101,4)</span>
+                </div>
+                <div id="om-status" role="status" aria-live="polite"></div>
+                <details class="technical-note" id="guide">
+                    <summary>Cara manual: unduh file sendiri dari situs Open-Meteo</summary>
+                    <div class="guide-grid">
+                        <div class="guide-step">
+                            <b>1. Buka Open-Meteo</b>
+                            <p>Kunjungi halaman <i>Air Quality API</i> Open-Meteo melalui tautan di bawah.</p>
+                        </div>
+                        <div class="guide-step">
+                            <b>2. Pilih Lokasi &amp; Tanggal</b>
+                            <p>Tentukan lokasi serta rentang tanggal pada bagian <code>Hourly</code>.</p>
+                        </div>
+                        <div class="guide-step">
+                            <b>3. Centang 6 Polutan</b>
+                            <p>Aktifkan <code>PM10</code>, <code>PM2.5</code>, <code>Carbon Monoxide</code>,
+                                <code>Nitrogen Dioxide</code>, <code>Sulphur Dioxide</code>, <code>Ozone</code>, dan
+                                bila mau <code>US AQI</code> sebagai pembanding.
+                            </p>
+                        </div>
+                        <div class="guide-step">
+                            <b>4. Unduh CSV / XLSX</b>
+                            <p>Unduh lalu masukkan di Langkah 2. Lintang &amp; bujur ikut terbaca otomatis.</p>
+                        </div>
+                    </div>
+                    <a class="location-link" href="https://open-meteo.com/en/docs/air-quality-api" target="_blank"
+                        rel="noopener noreferrer">Buka Open-Meteo Air Quality API <span aria-hidden="true">↗</span></a>
+                </details>
+            </div>
+
+            <div class="card" id="step-2">
+                <span class="eyebrow">LANGKAH 2 · ALTERNATIF</span>
+                <h2>Masukkan data sendiri</h2>
+                <div class="row">
+                    <div class="drop" id="drop" style="flex:2 1 280px" tabindex="0" role="button"
+                        aria-label="Pilih file CSV atau XLSX"><b>Tarik file CSV atau XLSX ke sini</b>
+                        <div class="mu">atau klik untuk memilih. Kolom wajib: pm10, pm2_5, co, no2, so2, o3. Kolom waktu
+                            dipakai untuk menghitung rata-rata 24 jam; kolom us_aqi dipakai sebagai pembanding. File
+                            mentah Open-Meteo juga bisa.</div><input id="file" type="file" accept=".csv,.xlsx,.xls"
+                            hidden>
+                    </div>
+                    <div style="flex:1 1 200px"><button class="b p" id="demo">Muat data contoh (447 baris data
+                            uji)</button>
+                        <div class="mu" style="margin-top:6px">File diproses di peramban, tidak diunggah. Batas file 10
+                            MB dan 2.500 baris.</div>
+                    </div>
+                </div>
+                <p class="mu privacy-note">Jika data memuat koordinat, koordinat dikirim ke OpenStreetMap/Nominatim untuk
+                    mencari nama lokasi dan menampilkan peta.</p>
+                <h3 style="margin-top:14px">Atau input manual (µg/m³)</h3>
+                <div class="g6" id="mf"></div>
+                <div class="loc-grid">
+                    <div><label for="m24a">Rata-rata 24 jam PM2.5 (opsional)</label><input id="m24a" type="number"
+                            min="0" step="0.1" placeholder="kosong = pakai PM2.5"></div>
+                    <div><label for="m24b">Rata-rata 24 jam PM10 (opsional)</label><input id="m24b" type="number"
+                            min="0" step="0.1" placeholder="kosong = pakai PM10"></div>
+                    <div><label for="mlat">Lintang (opsional)</label><input id="mlat" type="number" min="-90" max="90"
+                            step="0.0001" placeholder="contoh: 0.5000"></div>
+                    <div><label for="mlon">Bujur (opsional)</label><input id="mlon" type="number" min="-180" max="180"
+                            step="0.0001" placeholder="contoh: 101.4000"></div>
+                </div>
+                <div class="row" style="margin-top:10px"><button class="b p" id="add">Tambah ke data</button><button
+                        class="b" id="clr">Hapus semua data</button><button class="b" type="button" id="apply-loc">Baca
+                        lokasi koordinat</button></div>
+                <div id="note"></div>
+            </div>
+
+            <div id="res" style="display:none">
+                <div class="step-res-head">
+                    <span class="eyebrow">LANGKAH 3</span>
+                    <h2>Dashboard klasifikasi &amp; lokasi data</h2>
+                </div>
+                <div class="card picker-card">
+                    <div class="model-picker">
+                        <label class="model-picker-title" for="mod">Model utama</label>
+                        <select id="mod">
+                            <option>SVM</option>
+                            <option>KNN</option>
+                            <option>Naive Bayes</option>
+                            <option value="Rumus">Rumus US AQI (pembanding)</option>
+                        </select>
+                    </div>
+                    <div class="model-picker">
+                        <label class="model-picker-title" for="feat">Fitur model</label>
+                        <select id="feat">
+                            <option value="f8">+ Rata-rata 24 jam (disarankan)</option>
+                            <option value="f6">Per jam saja (sesuai laporan)</option>
+                        </select>
+                    </div>
+                    <p class="model-picker-hint" id="model-picker-hint">Model utama menentukan warna dan ringkasan di
+                        dashboard; semua model tetap dibandingkan di tabel.</p>
+                    <div class="row export-row">
+                        <button class="b" type="button" id="dl-csv">Unduh hasil (CSV)</button>
+                        <button class="b" type="button" id="dl-xlsx">Unduh hasil (XLSX)</button>
+                    </div>
+                </div>
+                <div class="card location-card" id="upload-location" style="display:none"></div>
+                <div class="card now-card" id="now"></div>
+                <p class="msg" id="chart-warning" role="status" hidden>Grafik tidak tersedia karena pustaka grafik gagal
+                    dimuat. Prediksi, tabel, dan unduhan tetap dapat digunakan.</p>
+                <div class="kp" id="kp"></div>
+                <div class="card" id="truth-card" hidden>
+                    <h3>Kecocokan dengan US AQI dari Open-Meteo</h3>
+                    <p class="mu">Data ini memuat nilai US AQI resmi dari Open-Meteo, jadi kita bisa melihat seberapa
+                        sering setiap cara menebak kategori yang sama.</p>
+                    <div class="sc">
+                        <table id="truth" style="min-width:420px"></table>
+                    </div>
+                </div>
+                <div class="grid dashboard-charts" style="margin-top:14px">
+                    <div class="card chart-distribution">
+                        <h3>Sebaran kategori (model utama)</h3>
+                        <div class="cw"><canvas id="c1"></canvas></div>
+                    </div>
+                    <div class="card chart-averages">
+                        <h3>Rata-rata &amp; maksimum polutan (µg/m³, skala log)</h3>
+                        <div class="cw"><canvas id="c5"></canvas></div>
+                    </div>
+                    <div class="card chart-trend">
+                        <h3>Tren PM2.5 per jam &amp; rata-rata 24 jam</h3>
+                        <div class="cw"><canvas id="c2"></canvas></div>
+                        <p class="mu">Warna titik = kategori model utama. Garis putus-putus = rata-rata 24 jam.</p>
+                    </div>
+                    <div class="card chart-top">
+                        <h3>10 PM2.5 tertinggi</h3>
+                        <div class="cw"><canvas id="c3"></canvas></div>
+                    </div>
+                    <div class="card chart-profile">
+                        <h3>Profil polutan per kategori (radar)</h3>
+                        <div class="cw"><canvas id="c4"></canvas></div>
+                    </div>
+                    <div class="card chart-models">
+                        <h3>Perbandingan tebakan model &amp; rumus</h3>
+                        <div class="cw"><canvas id="c6"></canvas></div>
+                    </div>
+                    <div class="card chart-ispu">
+                        <h3>Kategori ISPU (perkiraan, standar Indonesia)</h3>
+                        <div id="ispu-bars"></div>
+                        <p class="mu">Dihitung dari rumus ISPU PermenLHK No. 14/2020 memakai rata-rata 24 jam PM dan
+                            nilai per jam gas. Perkiraan, bukan ISPU resmi stasiun KLHK.</p>
+                    </div>
+                </div>
+                <div class="card" id="table-card">
+                    <div class="step-head">
+                        <h3 style="margin:0">Tabel hasil klasifikasi</h3>
+                        <span class="mu">Klik baris untuk melihat penjelasan</span>
+                    </div>
+                    <div id="detail" class="detail" hidden></div>
+                    <div class="sc">
+                        <table id="tb" class="clickable"></table>
+                    </div>
+                    <p class="mu" id="tn"></p>
+                </div>
+            </div>
+        </section>
+
+        <section id="kinerja">
+            <div class="card">
+                <h2>Kenali tiga model</h2>
+                <p class="mu">Ketiganya belajar dari contoh data polutan yang sudah memiliki kategori kualitas udara,
+                    tetapi menggunakan cara yang berbeda.</p>
+                <div class="example-box">
+                    <h3>Contoh yang dipakai di bawah</h3>
+                    <p class="mu">Supaya mudah, contoh ini hanya memakai satu polutan, yaitu PM2.5. Data baru yang mau
+                        ditebak: <b>PM2.5 = 60</b>. Data lama yang sudah ada kategorinya:</p>
+                    <div class="sc">
+                        <table class="example-table">
+                            <tr><th>PM2.5</th><th>Kategori</th></tr>
+                            <tr><td>30</td><td class="l">Tidak Sehat Kelompok Sensitif</td></tr>
+                            <tr><td>35</td><td class="l">Tidak Sehat Kelompok Sensitif</td></tr>
+                            <tr><td>40</td><td class="l">Tidak Sehat Kelompok Sensitif</td></tr>
+                            <tr><td>58</td><td class="l">Tidak Sehat</td></tr>
+                            <tr><td>59</td><td class="l">Tidak Sehat</td></tr>
+                            <tr><td>61</td><td class="l">Tidak Sehat</td></tr>
+                            <tr><td>63</td><td class="l">Tidak Sehat Kelompok Sensitif</td></tr>
+                            <tr><td>65</td><td class="l">Tidak Sehat</td></tr>
+                            <tr><td>80</td><td class="l">Tidak Sehat</td></tr>
+                        </table>
+                    </div>
+                    <p class="mu">Di Aeris yang sebenarnya, caranya sama. Bedanya, yang dibandingkan adalah 6 polutan
+                        sekaligus (PM10, PM2.5, CO, NO2, SO2, O3), ditambah rata-rata 24 jam PM2.5 dan PM10.</p>
+                </div>
+                <div class="model-guide">
+                    <article class="model-note">
+                        <h3>KNN · mencari tetangga terdekat</h3>
+                        <p>Membandingkan data baru dengan lima contoh yang paling mirip. Contoh yang lebih dekat mendapat
+                            bobot lebih besar, lalu kategori dengan dukungan terbesar menjadi tebakan.</p>
+                        <p><b>Contoh:</b></p>
+                        <ol class="steps">
+                            <li>Cari 5 data lama yang angkanya paling dekat dengan 60: 59, 61, 58, 63, dan 65.</li>
+                            <li>Lihat kategorinya: 4 "Tidak Sehat" dan 1 "Tidak Sehat Kelompok Sensitif".</li>
+                            <li>Kategori terbanyak dipilih, jadi tebakannya <b>Tidak Sehat</b>.</li>
+                        </ol>
+                        <p><b>Kelebihan:</b> mudah dipahami dan mengikuti pola data sekitar.</p>
+                        <p><b>Perlu diingat:</b> hasilnya bergantung pada kemiripan dan jumlah contoh.</p>
+                    </article>
+                    <article class="model-note">
+                        <h3>SVM · mencari batas pemisah</h3>
+                        <p>Mencari batas terbaik untuk memisahkan kategori berdasarkan gabungan nilai polutan. Kernel RBF
+                            membantu mengenali pola yang tidak selalu lurus.</p>
+                        <p><b>Contoh:</b></p>
+                        <ol class="steps">
+                            <li>Dari data lama, SVM mencari angka batas yang paling tepat memisahkan kedua kategori. Di
+                                contoh ini batasnya sekitar 50.</li>
+                            <li>Di bawah 50 kebanyakan "Tidak Sehat Kelompok Sensitif", di atas 50 kebanyakan "Tidak
+                                Sehat".</li>
+                            <li>Data baru 60 berada di atas batas, jadi tebakannya <b>Tidak Sehat</b>.</li>
+                        </ol>
+                        <p><b>Kelebihan:</b> kuat untuk pola yang rumit.</p>
+                        <p><b>Perlu diingat:</b> cara kerjanya lebih sulit dibayangkan daripada KNN.</p>
+                    </article>
+                    <article class="model-note">
+                        <h3>Naive Bayes · menghitung peluang</h3>
+                        <p>Menghitung seberapa mungkin suatu kategori berdasarkan nilai polutan yang diamati, lalu memilih
+                            kategori dengan peluang terbesar.</p>
+                        <p><b>Contoh:</b></p>
+                        <ol class="steps">
+                            <li>Dari data lama, hitung rata-rata PM2.5 tiap kategori: "Tidak Sehat Kelompok Sensitif"
+                                sekitar 42, "Tidak Sehat" sekitar 65.</li>
+                            <li>Angka 60 jauh lebih dekat ke 65, sehingga peluangnya misalnya "Tidak Sehat" 85% dan
+                                "Tidak Sehat Kelompok Sensitif" 15%.</li>
+                            <li>Peluang terbesar dipilih, jadi tebakannya <b>Tidak Sehat</b>.</li>
+                        </ol>
+                        <p><b>Kelebihan:</b> sederhana, cepat, dan memberi nilai peluang.</p>
+                        <p><b>Perlu diingat:</b> perhitungannya menganggap tiap polutan relatif berdiri sendiri.</p>
+                    </article>
+                </div>
+            </div>
+
+            <div class="card" id="why24">
+                <span class="eyebrow">TEMUAN PENGEMBANGAN</span>
+                <h2>Mengapa rata-rata 24 jam membuat model jauh lebih akurat?</h2>
+                <p>Label <code>kategori_aqi</code> berasal dari <code>us_aqi</code> Open-Meteo. Nilai ini dihitung dengan
+                    rumus resmi US EPA dari <b>rata-rata 24 jam</b> PM2.5 dan PM10, bukan dari nilai satu jam saja.
+                    Ketika rumus EPA diterapkan pada rata-rata 24 jam, hasilnya cocok dengan <b id="rule-match"></b>
+                    label di seluruh dataset. Model yang hanya melihat nilai per jam tidak mengetahui riwayat
+                    sebelumnya, sehingga akurasinya tertahan di sekitar 67–79%.</p>
+                <p>Dengan menambahkan dua fitur, yaitu rata-rata 24 jam PM2.5 dan PM10, ketiga model naik ke kisaran
+                    94–96% pada data uji acak dan 88–92% pada uji berdasarkan waktu.</p>
+                <div class="sc">
+                    <table id="cmp" style="min-width:640px"></table>
+                </div>
+                <p class="mu">Kolom "uji waktu": dilatih pada 80% data awal, diuji pada 20% data terakhir. Bagian akhir
+                    ini tidak memiliki data Sangat Tidak Sehat, sehingga F1 macro dihitung dari 3 kategori yang muncul
+                    dan recall STS tidak tersedia.</p>
+                <div class="msg ok" role="note"><b>Cara membaca hasil ini.</b> Jika rumus resminya diketahui, rumus tetap
+                    menjadi cara paling tepat untuk menghitung AQI. Nilai proyek ini ada pada pembelajarannya: model
+                    machine learning dapat menemukan pola yang hampir sama dengan rumus hanya dari contoh data, asalkan
+                    diberi fitur yang tepat. Pemilihan fitur ternyata lebih berpengaruh daripada pemilihan algoritma.
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="step-head">
+                    <h2 style="margin:0">Kinerja model pada data uji (447 baris)</h2>
+                    <div class="seg" role="group" aria-label="Pilih set fitur">
+                        <button type="button" class="on" data-f="f8">+ rata-rata 24 jam</button>
+                        <button type="button" data-f="f6">Per jam saja</button>
+                    </div>
+                </div>
+                <p class="mu metric-intro">Skor berkisar dari 0 sampai 1; makin tinggi biasanya makin baik. Tidak ada
+                    satu angka yang menceritakan seluruh kinerja model.</p>
+                <div class="sc">
+                    <table id="mt" style="min-width:420px"></table>
+                </div>
+                <div class="metric-guide">
+                    <article class="metric-note">
+                        <h3>Akurasi</h3>
+                        <p>Bagian dari semua tebakan yang benar. Akurasi tinggi belum tentu berarti semua kategori
+                            terdeteksi dengan baik, terutama jika jumlah data tiap kategori berbeda.</p>
+                    </article>
+                    <article class="metric-note">
+                        <h3>F1 macro · ringkasan seimbang</h3>
+                        <p>Menggabungkan ketepatan tebakan dan kemampuan menemukan data, lalu merata-ratakannya dengan
+                            bobot yang sama untuk setiap kategori.</p>
+                    </article>
+                    <article class="metric-note">
+                        <h3>Recall Sangat Tidak Sehat</h3>
+                        <p>Bagian dari data yang benar-benar Sangat Tidak Sehat dan berhasil dikenali model. Kategori ini
+                            hanya 70 dari 2.232 jam (3%), jadi paling sulit dikenali.</p>
+                    </article>
+                </div>
+                <p class="mu metric-caveat" id="baseline-note"></p>
+                <details class="technical-note">
+                    <summary>Detail teknis untuk yang ingin tahu</summary>
+                    <p class="mu">Parameter: KNN k=5, jarak euclidean, bobot berdasarkan jarak; SVM kernel RBF, C=100,
+                        gamma scale, class_weight balanced; Naive Bayes Gaussian, var_smoothing 1e-9. Fitur
+                        distandardisasi (StandardScaler) dengan statistik data latih. Pembagian data 80/20 berstrata,
+                        random_state 42. Rata-rata 24 jam memakai jendela waktu (t − 24 jam, t]. Semua angka di halaman
+                        ini dihasilkan oleh <code>export_model.py</code>.</p>
+                </details>
+            </div>
+            <div class="grid">
+                <div class="card">
+                    <h3>Perbandingan metrik</h3>
+                    <p class="msg" id="metric-chart-warning" role="status" hidden>Grafik tidak tersedia karena pustaka
+                        grafik gagal dimuat.</p>
+                    <div class="cw"><canvas id="metric-chart"></canvas></div>
+                </div>
+                <div class="card">
+                    <h3>Kestabilan pada 5 pembagian data acak</h3>
+                    <div class="sc">
+                        <table id="stab" style="min-width:340px"></table>
+                    </div>
+                    <p class="mu">Seed 1, 7, 21, 42, dan 99. Angka setelah ± adalah simpangan baku; makin kecil makin
+                        konsisten.</p>
+                    <h3 style="margin-top:12px">Uji berdasarkan waktu (80% awal / 20% akhir)</h3>
+                    <div class="sc">
+                        <table id="timet" style="min-width:340px"></table>
+                    </div>
+                    <p class="mu">Model dilatih dengan data lebih awal lalu diuji pada data yang lebih baru. Ini lebih
+                        mirip pemakaian nyata daripada pembagian acak.</p>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Confusion matrix (baris = aktual, kolom = prediksi)</h3>
+                <div class="grid" id="cms"></div>
+                <p class="mu">Angka pada diagonal adalah tebakan yang benar; angka di luar diagonal menunjukkan kategori
+                    yang tertukar. STS = Sangat Tidak Sehat, TS = Tidak Sehat, TSKS = Tidak Sehat Kelompok Sensitif.</p>
+            </div>
+        </section>
+
+        <section id="profil">
+            <div class="card developer-card">
+                <div class="developer-heading">
+                    <img class="developer-photo" src="icon/FotoRajip.jpeg" alt="Foto M. Rajif Dauta Abimanyu"
+                        width="112" height="112">
+                    <div>
+                        <span class="eyebrow">DEVELOPER</span>
+                        <h2>M. Rajif Dauta Abimanyu</h2>
+                    </div>
+                </div>
+                <p class="developer-bio">Mahasiswa D4 Teknik Informatika<br>Politeknik Caltex Riau</p>
+                <p class="mu" style="margin-bottom:0">Dibuat untuk Individual Project mata kuliah Machine
+                    Learning.<br>Dosen pengampu: Assad
+                    Hidayat, S.Kom., M.Kom.<br>AIL/PLP: Rezky Kurniawan</p>
+            </div>
+            <div class="card">
+                <h2>Tentang Aeris</h2>
+                <p>Aeris membantu membaca pola kualitas udara dengan mengelompokkan konsentrasi polutan ke kategori
+                    US AQI. Data dapat diambil langsung dari Open-Meteo, diunggah dari file, atau dimasukkan manual.</p>
+                <ul>
+                    <li>Indikator: PM10, PM2.5, CO, NO2, SO2, dan O3, ditambah rata-rata 24 jam PM2.5 dan PM10.</li>
+                    <li>Tiga model klasifikasi: KNN berbobot jarak, SVM dengan kernel RBF, dan Gaussian Naive Bayes,
+                        dibandingkan dengan rumus resmi US AQI (EPA).</li>
+                    <li>Kategori: Sedang, Tidak Sehat Kelompok Sensitif, Tidak Sehat, dan Sangat Tidak Sehat. Rumus
+                        AQI juga dapat menghasilkan Baik atau Berbahaya.</li>
+                    <li>Perkiraan ISPU (standar Indonesia) dan saran kesehatan ditampilkan sebagai informasi tambahan.
+                    </li>
+                    <li>File diproses langsung di peramban dan tidak diunggah. Pengambilan data memakai Open-Meteo;
+                        nama lokasi dan peta memakai OpenStreetMap/Nominatim.</li>
+                </ul>
+                <div class="msg"><b>Batasan penggunaan.</b> Aeris mengklasifikasikan data yang dimasukkan, bukan
+                    memprediksi kualitas udara di masa depan. Data Open-Meteo merupakan estimasi model atmosfer, bukan
+                    pembacaan sensor lokal. Model dilatih hanya dengan data musim kemarau 2026 di Pekanbaru. Gunakan
+                    hasilnya untuk pembelajaran, bukan sebagai dasar keputusan kesehatan.</div>
+            </div>
+        </section>
+    </main>
+    <script>
+        /* ================== data & util ================== */
+        const M = window.M;
+        const NM = ['PM10', 'PM2.5', 'CO', 'NO2', 'SO2', 'O3'], MODS = ['KNN', 'SVM', 'Naive Bayes'];
+        const CATS = ['Baik', 'Sedang', 'Tidak Sehat Kelompok Sensitif', 'Tidak Sehat', 'Sangat Tidak Sehat', 'Berbahaya'];
+        const SHORT = { 'Baik': 'Baik', 'Sedang': 'Sedang', 'Tidak Sehat Kelompok Sensitif': 'TSKS', 'Tidak Sehat': 'TS', 'Sangat Tidak Sehat': 'STS', 'Berbahaya': 'Berbahaya' };
+        const CVAR = { 'Baik': '--c4', 'Sedang': '--c1', 'Tidak Sehat Kelompok Sensitif': '--c3', 'Tidak Sehat': '--c2', 'Sangat Tidak Sehat': '--c0', 'Berbahaya': '--c5' };
+        const cs = getComputedStyle(document.documentElement), cv = n => cs.getPropertyValue(n).trim();
+        const colOf = name => cv(CVAR[name] || '--mu');
+        const $ = id => document.getElementById(id);
+        const f1 = (v, d = 1) => Number(v).toLocaleString('id-ID', { maximumFractionDigits: d });
+        const fx = v => v == null ? '–' : v.toFixed(3).replace('.', ',');
+        const pct = v => f1(v * 100) + '%';
+        const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const chip = name => `<span class="chip" style="background:${colOf(name)}" title="${esc(name)}">${esc(name)}</span>`;
+
+        /* ================== model (port dari scikit-learn) ================== */
+        Object.values(M.sets).forEach(S => {
+            S.Z = S.train.X.map(r => r.map((v, j) => (v - S.mean[j]) / S.scale[j]));
+            S.off = [0]; S.svm.nsv.forEach((c, i) => S.off.push(S.off[i] + c));
+        });
+        const scale = (S, x) => x.map((v, j) => (v - S.mean[j]) / S.scale[j]);
+        function knn(S, z, k = 5) {
+            const best = []; // k tetangga terdekat [jarak, kelas], terurut naik
+            for (let i = 0; i < S.Z.length; i++) {
+                const r = S.Z[i]; let d = 0;
+                for (let j = 0; j < z.length; j++) { const t = r[j] - z[j]; d += t * t; }
+                if (best.length < k || d < best[best.length - 1][0]) {
+                    let p = best.length < k ? best.length : k - 1;
+                    best[p] = [d, S.train.y[i]];
+                    while (p > 0 && best[p][0] < best[p - 1][0]) { [best[p], best[p - 1]] = [best[p - 1], best[p]]; p--; }
+                }
+            }
+            const w = [0, 0, 0, 0], zero = best.filter(a => a[0] === 0);
+            if (zero.length) zero.forEach(a => w[a[1]]++); else best.forEach(a => w[a[1]] += 1 / Math.sqrt(a[0]));
+            let c = 0; for (let i = 1; i < 4; i++) if (w[i] > w[c]) c = i;
+            const tot = w.reduce((a, b) => a + b, 0);
+            return { c, score: w.map(v => v / tot) };
+        }
+        function svm(S, z) {
+            const V = S.svm, off = S.off, K = V.sv.map(v => { let d = 0; for (let j = 0; j < z.length; j++) { const t = v[j] - z[j]; d += t * t; } return Math.exp(-V.gamma * d); });
+            const votes = [0, 0, 0, 0]; let p = 0;
+            for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+                let s = 0;
+                for (let k = off[i]; k < off[i + 1]; k++) s += V.dual[j - 1][k] * K[k];
+                for (let k = off[j]; k < off[j + 1]; k++) s += V.dual[i][k] * K[k];
+                s += V.b[p++]; votes[s > 0 ? i : j]++;
+            }
+            let c = 0; for (let i = 1; i < 4; i++) if (votes[i] > votes[c]) c = i;
+            return { c, score: votes.map(v => v / 3) };
+        }
+        function nb(S, z) {
+            const N = S.nb, lp = [0, 1, 2, 3].map(c => {
+                let s = Math.log(N.prior[c]);
+                for (let j = 0; j < z.length; j++) { const v = N.var[c][j], t = z[j] - N.theta[c][j]; s += -0.5 * Math.log(2 * Math.PI * v) - t * t / (2 * v); }
+                return s;
+            });
+            const mx = Math.max(...lp), e = lp.map(v => Math.exp(v - mx)), tot = e.reduce((a, b) => a + b, 0);
+            let c = 0; for (let i = 1; i < 4; i++) if (lp[i] > lp[c]) c = i;
+            return { c, score: e.map(v => v / tot) };
+        }
+        const featVec = (row, f) => f === 'f6' ? row.x : row.x.concat(row.x24);
+        function predictSet(row, f, full) {
+            const S = M.sets[f], z = scale(S, featVec(row, f)), o = { KNN: knn(S, z), SVM: svm(S, z), 'Naive Bayes': nb(S, z) };
+            if (full) return o;
+            const r = {}; MODS.forEach(m => r[m] = o[m].c); return r;
+        }
+
+        /* ================== rumus US AQI (EPA) & ISPU ================== */
+        const BP = {
+            pm25: [[0, 9.0, 0, 50], [9.0, 35.4, 51, 100], [35.4, 55.4, 101, 150], [55.4, 125.4, 151, 200], [125.4, 225.4, 201, 300], [225.4, 325.4, 301, 500]],
+            pm10: [[0, 54, 0, 50], [54, 154, 51, 100], [154, 254, 101, 150], [254, 354, 151, 200], [354, 424, 201, 300], [424, 604, 301, 500]],
+            o3: [[0, 54, 0, 50], [54, 70, 51, 100], [70, 85, 101, 150], [85, 105, 151, 200], [105, 200, 201, 300]],
+            co: [[0, 4.4, 0, 50], [4.4, 9.4, 51, 100], [9.4, 12.4, 101, 150], [12.4, 15.4, 151, 200], [15.4, 30.4, 201, 300]],
+            no2: [[0, 53, 0, 50], [53, 100, 51, 100], [100, 360, 101, 150], [360, 649, 151, 200], [649, 1249, 201, 300]],
+            so2: [[0, 35, 0, 50], [35, 75, 51, 100], [75, 185, 101, 150], [185, 304, 151, 200], [304, 604, 201, 300]]
+        };
+        function subIdx(c, bp) { c = Math.max(+c, 0); for (const [lo, hi, il, ih] of bp) if (c <= hi) return il + (ih - il) / (hi - lo) * (Math.max(c, lo) - lo); return 500; }
+        // nilai gas µg/m³ -> ppb (CO -> ppm) pada 25 °C
+        function usAqi(pm25, pm10, o3, co, no2, so2) {
+            const s = [['PM2.5', subIdx(pm25, BP.pm25)], ['PM10', subIdx(pm10, BP.pm10)], ['O3', subIdx(o3 * 0.5094, BP.o3)], ['CO', subIdx(co * 0.000873, BP.co)], ['NO2', subIdx(no2 * 0.5314, BP.no2)], ['SO2', subIdx(so2 * 0.3816, BP.so2)]];
+            let b = s[0]; s.forEach(a => { if (a[1] > b[1]) b = a; });
+            return { v: Math.floor(b[1] + 0.5), dom: b[0] };
+        }
+        const aqiCat = a => a <= 50 ? 'Baik' : a <= 100 ? 'Sedang' : a <= 150 ? 'Tidak Sehat Kelompok Sensitif' : a <= 200 ? 'Tidak Sehat' : a <= 300 ? 'Sangat Tidak Sehat' : 'Berbahaya';
+        // ISPU PermenLHK P.14/2020: batas atas konsentrasi untuk ISPU 50, 100, 200, 300, 500 (µg/m³)
+        const ISPU_I = [0, 50, 100, 200, 300, 500];
+        const ISPU_X = { 'PM10': [0, 50, 150, 350, 420, 500], 'PM2.5': [0, 15.5, 55.4, 150.4, 250.4, 500], 'SO2': [0, 52, 180, 400, 800, 1200], 'CO': [0, 4000, 8000, 15000, 30000, 45000], 'O3': [0, 120, 235, 400, 800, 1000], 'NO2': [0, 80, 200, 1130, 2260, 3000] };
+        function ispuSub(c, X) { c = Math.max(+c, 0); for (let i = 1; i < X.length; i++) if (c <= X[i]) return ISPU_I[i - 1] + (ISPU_I[i] - ISPU_I[i - 1]) / (X[i] - X[i - 1]) * (c - X[i - 1]); return 500; }
+        function ispu(row) {
+            const v = { 'PM10': row.x24[1], 'PM2.5': row.x24[0], 'CO': row.x[2], 'NO2': row.x[3], 'SO2': row.x[4], 'O3': row.x[5] };
+            let b = ['PM2.5', -1]; Object.keys(v).forEach(k => { const s = ispuSub(v[k], ISPU_X[k]); if (s > b[1]) b = [k, s]; });
+            return { v: Math.floor(b[1] + 0.5), dom: b[0] };
+        }
+        const ISPU_CATS = [['Baik', '#2e9b47', '#fff'], ['Sedang', '#2c6fd1', '#fff'], ['Tidak Sehat', '#f2c200', '#1a1a1a'], ['Sangat Tidak Sehat', '#d62f2f', '#fff'], ['Berbahaya', '#1d1d1d', '#fff']];
+        const ispuCat = v => v <= 50 ? 0 : v <= 100 ? 1 : v <= 200 ? 2 : v <= 300 ? 3 : 4;
+        const ispuChip = v => { const c = ISPU_CATS[ispuCat(v)]; return `<span class="chip" style="background:${c[1]};color:${c[2]}">${c[0]}</span>`; };
+        const HEALTH = {
+            'Baik': ['Kualitas udara memuaskan.', 'Aman untuk beraktivitas di luar ruangan.'],
+            'Sedang': ['Dapat diterima bagi kebanyakan orang.', 'Orang yang sangat sensitif sebaiknya mengurangi aktivitas berat yang lama di luar ruangan.'],
+            'Tidak Sehat Kelompok Sensitif': ['Kelompok sensitif mulai terdampak: penderita asma atau penyakit jantung-paru, anak-anak, lansia, dan ibu hamil.', 'Kelompok sensitif sebaiknya mengurangi aktivitas berat di luar ruangan dan memakai masker bila keluar.'],
+            'Tidak Sehat': ['Setiap orang dapat mulai merasakan dampak kesehatan.', 'Kurangi aktivitas berat di luar ruangan, pakai masker N95/KF94 bila keluar, dan tutup jendela. Kelompok sensitif sebaiknya tetap di dalam ruangan.'],
+            'Sangat Tidak Sehat': ['Peringatan kesehatan: risiko meningkat bagi semua orang.', 'Hindari aktivitas di luar ruangan, gunakan penjernih udara bila ada, dan pakai masker N95/KF94 bila terpaksa keluar.'],
+            'Berbahaya': ['Kondisi darurat kesehatan.', 'Semua orang sebaiknya tetap di dalam ruangan dengan jendela tertutup dan mengikuti arahan pemerintah setempat.']
+        };
+
+        /* ================== membaca data ================== */
+        const SYN = { pm10: 'pm10', pm2_5: 'pm2_5', pm25: 'pm2_5', carbon_monoxide: 'co', co: 'co', nitrogen_dioxide: 'no2', no2: 'no2', sulphur_dioxide: 'so2', sulfur_dioxide: 'so2', so2: 'so2', ozone: 'o3', o3: 'o3', time: 't', waktu: 't', tanggal: 't', datetime: 't', date: 't', latitude: 'lat', lat: 'lat', lintang: 'lat', longitude: 'lon', lon: 'lon', long: 'lon', bujur: 'lon', us_aqi: 'aqi', aqi: 'aqi' };
+        const GEO = { latitude: 'lat', lat: 'lat', lintang: 'lat', longitude: 'lon', lon: 'lon', long: 'lon', bujur: 'lon', elevation: 'elev', elevasi: 'elev', timezone: 'tz', zona_waktu: 'tz' };
+        const KEYS = ['pm10', 'pm2_5', 'co', 'no2', 'so2', 'o3'];
+        const MAX_FILE_BYTES = 10 * 1024 * 1024, MAX_DATA_ROWS = 2500;
+        const norm = c => String(c == null ? '' : c).toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/[\s.\-]+/g, '_');
+        const p2 = n => String(n).padStart(2, '0');
+        function fmtT(v) { if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + p2(v.getMonth() + 1) + '-' + p2(v.getDate()) + ' ' + p2(v.getHours()) + ':' + p2(v.getMinutes()); return v == null ? '' : String(v).replace('T', ' ').slice(0, 16); }
+        function parseTime(s) {
+            let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+            if (m) return new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+            m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+            if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0));
+            return null;
+        }
+        function parseNum(v) { const t = String(v == null ? '' : v).trim().replace(',', '.'); return t ? Number(t) : NaN; }
+        function parseCoord(v, max) { if (v == null || String(v).trim() === '') return null; const n = Number(String(v).trim().replace(',', '.')); return Number.isFinite(n) && Math.abs(n) <= max ? n : null; }
+        function findLocation(aoa, h, col) {
+            if ('lat' in col && 'lon' in col) {
+                for (let i = h + 1; i < aoa.length; i++) {
+                    const r = aoa[i] || [], lat = parseCoord(r[col.lat], 90), lon = parseCoord(r[col.lon], 180);
+                    if (lat != null && lon != null) return { lat, lon };
+                }
+            }
+            let kvLat = null, kvLon = null;
+            for (let i = 0; i < h; i++) {
+                const row = aoa[i] || [], labels = {};
+                row.forEach((v, j) => {
+                    const key = GEO[norm(v)];
+                    if (!key) return;
+                    if (!(key in labels)) labels[key] = j;
+                    if (key === 'lat' || key === 'lon') {
+                        const nv = parseCoord(row[j + 1], key === 'lat' ? 90 : 180);
+                        if (nv != null) { if (key === 'lat' && kvLat == null) kvLat = nv; if (key === 'lon' && kvLon == null) kvLon = nv; }
+                    }
+                });
+                if (!('lat' in labels) || !('lon' in labels)) continue;
+                for (let j = i + 1; j <= h; j++) {
+                    const values = aoa[j] || [], lat = parseCoord(values[labels.lat], 90), lon = parseCoord(values[labels.lon], 180);
+                    if (lat != null && lon != null) {
+                        const elev = 'elev' in labels ? parseCoord(values[labels.elev], 10000) : null;
+                        const tz = 'tz' in labels && values[labels.tz] ? String(values[labels.tz]).trim() : '';
+                        return { lat, lon, elev, tz };
+                    }
+                }
+            }
+            if (kvLat != null && kvLon != null) return { lat: kvLat, lon: kvLon };
+            return null;
+        }
+        function toRows(aoa) {
+            let h = -1; for (let i = 0; i < Math.min(aoa.length, 60); i++) { if ((aoa[i] || []).some(c => SYN[norm(c)] === 'pm10')) { h = i; break; } }
+            if (h < 0) return { err: 'Kolom pm10 tidak ditemukan. Pastikan file memiliki kolom pm10, pm2_5, co, no2, so2, dan o3.' };
+            const col = {}; aoa[h].forEach((c, j) => { const k = SYN[norm(c)]; if (k && !(k in col)) col[k] = j; });
+            const miss = KEYS.filter(k => !(k in col)); if (miss.length) return { err: 'Kolom belum lengkap, kurang: ' + miss.join(', ') + '.' };
+            const rows = []; let skip = 0, sourceRows = 0;
+            for (let i = h + 1; i < aoa.length; i++) {
+                const r = aoa[i] || [];
+                if (r.every(v => v === '' || v == null)) continue;
+                if (++sourceRows > MAX_DATA_ROWS) return { err: `Maksimal ${MAX_DATA_ROWS.toLocaleString('id-ID')} baris per file agar aplikasi tetap responsif.` };
+                const x = KEYS.map(k => parseNum(r[col[k]]));
+                if (x.some(v => !Number.isFinite(v) || v < 0)) { skip++; continue; }
+                const t = 't' in col ? fmtT(r[col.t]) : '';
+                const aqi = 'aqi' in col ? parseNum(r[col.aqi]) : NaN;
+                rows.push({ t, date: t ? parseTime(t) : null, x, aqi: Number.isFinite(aqi) ? aqi : null });
+            }
+            if (!rows.length) return { err: 'Tidak ada baris data yang valid (angka nol atau lebih).' };
+            return { rows, skip, location: findLocation(aoa, h, col) };
+        }
+
+        /* rata-rata bergerak berbasis waktu: jendela (t - jam, t], sama dengan pandas rolling('24h') */
+        function addRolling(rows) {
+            const timed = rows.map((r, i) => [r.date && !isNaN(r.date) ? r.date.getTime() : NaN, i]).filter(a => !isNaN(a[0])).sort((a, b) => a[0] - b[0]);
+            const roll = (hours, get, set) => {
+                let lo = 0, sum = get(rows[0]).map(() => 0);
+                timed.forEach(([t, i], hi) => {
+                    const v = get(rows[i]); v.forEach((x, k) => sum[k] += x);
+                    while (timed[lo][0] <= t - hours * 3600e3) { get(rows[timed[lo][1]]).forEach((x, k) => sum[k] -= x); lo++; }
+                    set(rows[i], sum.map(s => Math.round(s / (hi - lo + 1) * 1000) / 1000), hi - lo + 1);
+                });
+            };
+            if (timed.length) {
+                roll(24, r => [r.x[1], r.x[0]], (r, m, n) => { if (!r.fixed24) { r.x24 = m; r.hist = n; } });
+                roll(8, r => [r.x[5], r.x[2]], (r, m) => { if (!r.fixed24) r.g8 = m; });
+            }
+            rows.forEach(r => {
+                if (!r.x24) { r.x24 = [r.x[1], r.x[0]]; r.hist = r.hist || 0; }
+                if (!r.g8) r.g8 = [r.x[5], r.x[2]];
+            });
+            return rows;
+        }
+        function enrich(r) {
+            r.p = { f6: predictSet(r, 'f6'), f8: predictSet(r, 'f8') };
+            r.aqiJ = usAqi(r.x[1], r.x[0], r.x[5], r.x[2], r.x[3], r.x[4]);
+            r.aqi24 = usAqi(r.x24[0], r.x24[1], r.g8[0], r.g8[1], r.x[3], r.x[4]);
+            r.ispu = ispu(r);
+            return r;
+        }
+
+        /* ================== state & UI ================== */
+        let data = [], ch = {}, activeLocation = null, lastLocKey = '', locCache = {}, srcLabel = '', selected = -1;
+        const hasChart = () => typeof window.Chart === 'function';
+        if (!hasChart()) { $('chart-warning').hidden = false; $('metric-chart-warning').hidden = false; }
+        else { Chart.defaults.color = cv('--mu'); Chart.defaults.borderColor = cv('--bd'); Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; }
+        const TRAIN_RANGE = NM.map((_, j) => { let mn = Infinity, mx = -Infinity; M.sets.f6.train.X.forEach(r => { mn = Math.min(mn, r[j]); mx = Math.max(mx, r[j]); }); return [mn, mx]; });
+        const pre = M.preset.find(p => p.kelas === 'Tidak Sehat') || M.preset[0];
+        $('mf').innerHTML = NM.map((n, i) => `<div><label for="m${i}">${n}</label><input id="m${i}" type="number" min="0" step="0.1" value="${pre.v[i]}"></div>`).join('');
+
+        function tab(t) { if (!['dashboard', 'kinerja', 'profil'].includes(t)) t = 'dashboard'; document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === t)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+        document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const n = b.dataset.t; if (location.hash === '#' + n) { tab(n); scrollTo({ top: 0, behavior: 'instant' }); } else location.hash = n; });
+        addEventListener('hashchange', () => { tab(location.hash.slice(1)); scrollTo({ top: 0, behavior: 'instant' }); }); tab(location.hash.slice(1));
+
+        function rangeWarning(rows) {
+            const out = NM.filter((_, j) => { const [mn, mx] = TRAIN_RANGE[j]; return rows.some(r => r.x[j] < mn || r.x[j] > mx); });
+            return out.length ? `Catatan: ${out.join(', ')} berada di luar kisaran data pelatihan; prediksi model mungkin kurang andal.` : '';
+        }
+        function msgBox(el, t, kind) {
+            el.replaceChildren(); if (!t) return;
+            const m = document.createElement('div'); m.className = 'msg' + (kind ? ' ' + kind : ''); m.textContent = t; el.append(m);
+        }
+        const note = (t, ok) => msgBox($('note'), t, ok ? 'ok' : '');
+
+        function load(rows, skip, label, loc, opts = {}) {
+            if (!opts.ready) addRolling(rows);
+            data = rows.map(enrich);
+            activeLocation = loc || null; srcLabel = label; selected = -1;
+            const warn = rangeWarning(data), timed = data.filter(r => r.date).length, short = data.filter(r => r.date && r.hist < 24).length;
+            let t = `${label}: ${data.length} baris diproses` + (skip ? `, ${skip} baris dilewati karena kosong atau tidak valid` : '') + '.';
+            if (!timed && !opts.ready) t += ' Tidak ada kolom waktu, jadi rata-rata 24 jam memakai nilai jam itu sendiri; hasil fitur 24 jam kurang tepat.';
+            else if (short && !opts.ready) t += ` ${short} baris awal memiliki riwayat kurang dari 24 jam.`;
+            if (warn) t += ' ' + warn;
+            note(t, !warn); draw();
+            if (opts.scroll !== false) $('res').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function readFile(f) {
+            if (!f) return;
+            if (f.size > MAX_FILE_BYTES) { note('Ukuran file melebihi 10 MB. Pilih file yang lebih kecil.'); return; }
+            if (typeof XLSX === 'undefined') { note('Pustaka pembaca file tidak tersedia. Periksa koneksi internet, atau salin xlsx.full.min.js ke folder lib.'); return; }
+            const r = new FileReader();
+            r.onerror = () => note('File gagal dibaca oleh peramban. Pilih file lain atau coba lagi.');
+            r.onload = e => {
+                try {
+                    const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+                    const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: true });
+                    const o = toRows(aoa);
+                    if (o.err) { note(o.err); return; }
+                    load(o.rows, o.skip, f.name, o.location);
+                } catch (err) { console.error(err); note('File tidak dapat dibaca. Pastikan formatnya CSV atau XLSX yang valid.'); }
+            };
+            r.readAsArrayBuffer(f);
+        }
+        $('drop').onclick = () => $('file').click(); $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
+        $('file').onchange = e => { readFile(e.target.files[0]); e.target.value = ''; };
+        ['dragover', 'dragenter'].forEach(v => $('drop').addEventListener(v, e => { e.preventDefault(); $('drop').classList.add('h'); }));
+        ['dragleave', 'drop'].forEach(v => $('drop').addEventListener(v, e => { e.preventDefault(); $('drop').classList.remove('h'); }));
+        $('drop').addEventListener('drop', e => readFile(e.dataTransfer.files[0]));
+
+        $('demo').onclick = () => {
+            const V = M.val, rows = V.t.map((t, i) => ({ t, date: parseTime(t), x: V.X[i], x24: V.X24[i], g8: V.G8[i], hist: 24, fixed24: true, aqi: V.aqi[i] }));
+            rows.forEach(r => { r.x24 = r.x24.slice(); r.g8 = r.g8.slice(); });
+            load(rows, 0, 'Data contoh (data uji)', { lat: 0.5, lon: 101.4, elev: 17, tz: 'Asia/Jakarta' }, { ready: true });
+        };
+        function readManualCoords() {
+            const a = $('mlat').value.trim(), b = $('mlon').value.trim();
+            if (!a && !b) return null;
+            const lat = parseCoord(a, 90), lon = parseCoord(b, 180);
+            if (lat == null || lon == null) return { err: 'Isi lintang (-90 s.d. 90) dan bujur (-180 s.d. 180) dengan benar.' };
+            return { lat, lon };
+        }
+        $('apply-loc').onclick = () => {
+            const c = readManualCoords();
+            if (!c) { note('Isi nilai Lintang dan Bujur terlebih dahulu.'); return; }
+            if (c.err) { note(c.err); return; }
+            activeLocation = c; note(`Koordinat ${c.lat.toFixed(4)}, ${c.lon.toFixed(4)} dibaca.` + (data.length ? '' : ' Tambahkan data polutan untuk menampilkan dashboard.'), true); draw();
+        };
+        $('add').onclick = () => {
+            const raw = NM.map((_, i) => $('m' + i).value.trim()), x = raw.map(Number);
+            if (raw.some(v => !v) || x.some(v => !Number.isFinite(v) || v < 0)) { note('Isi semua nilai polutan dengan angka nol atau lebih.'); return; }
+            const a = $('m24a').value.trim(), b = $('m24b').value.trim(), a24 = a ? Number(a) : x[1], b24 = b ? Number(b) : x[0];
+            if (![a24, b24].every(v => Number.isFinite(v) && v >= 0)) { note('Rata-rata 24 jam harus angka nol atau lebih.'); return; }
+            const c = readManualCoords(); if (c && c.err) { note(c.err); return; }
+            if (c) activeLocation = c;
+            const row = enrich({ t: 'Manual ' + (data.length + 1), date: null, x, x24: [a24, b24], g8: [x[5], x[2]], hist: (a && b) ? 24 : 0, fixed24: true, aqi: null });
+            data.push(row); if (!srcLabel) srcLabel = 'Input manual';
+            const w = rangeWarning([row]);
+            note('Satu baris ditambahkan. Total ' + data.length + ' baris.' + ((a && b) ? '' : ' Rata-rata 24 jam tidak diisi, jadi memakai nilai jam ini.') + (w ? ' ' + w : ''), !w);
+            selected = data.length - 1; draw();
+        };
+        $('clr').onclick = () => { data = []; activeLocation = null; lastLocKey = ''; srcLabel = ''; selected = -1; $('mlat').value = ''; $('mlon').value = ''; note(''); draw(); };
+        $('mod').onchange = draw; $('feat').onchange = draw;
+        document.querySelectorAll('.step-pill').forEach(btn => btn.onclick = () => {
+            const id = btn.dataset.target;
+            if (id === 'res' && !data.length) { $('step-1').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+            $(id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        function updateStepper(has) {
+            [['st1', '1'], ['st2', '2']].forEach(([id, n]) => { const s = $(id); s.classList.toggle('done', has); s.classList.toggle('on', !has); s.querySelector('.step-num').textContent = has ? '✓' : n; });
+            $('st3').classList.toggle('on', has); $('st3').classList.toggle('wait', !has);
+        }
+
+        /* ================== Open-Meteo langsung ================== */
+        const isoDate = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+        const addDays = (s, n) => { const d = parseTime(s); d.setDate(d.getDate() + n); return isoDate(d); };
+        const omStatus = (t, kind) => msgBox($('om-status'), t, kind);
+        let omPlace = 'Pekanbaru';
+        function setPicked() {
+            const lat = parseCoord($('om-lat').value, 90), lon = parseCoord($('om-lon').value, 180);
+            $('om-picked').textContent = lat == null || lon == null ? 'Isi lintang dan bujur yang valid.' : `Lokasi: ${omPlace ? omPlace + ' ' : ''}(${f1(lat, 4)}; ${f1(lon, 4)})`;
+        }
+        ['om-lat', 'om-lon'].forEach(id => $(id).addEventListener('input', () => { omPlace = ''; setPicked(); }));
+        (() => { const t = new Date(), s = new Date(); s.setDate(t.getDate() - 14); $('om-end').value = isoDate(t); $('om-start').value = isoDate(s); $('om-end').max = $('om-start').max = isoDate(t); })();
+        $('om-period').onchange = () => { $('om-dates').hidden = $('om-period').value !== 'custom'; };
+        async function findCity() {
+            const q = $('om-city').value.trim(), box = $('om-results');
+            if (q.length < 2) { omStatus('Ketik minimal 2 huruf nama kota.'); return; }
+            box.innerHTML = '<span class="mu">Mencari…</span>';
+            try {
+                const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=id&format=json`);
+                if (!r.ok) throw new Error(r.status);
+                const j = await r.json(), res = j.results || [];
+                if (!res.length) { box.innerHTML = '<span class="mu">Kota tidak ditemukan. Coba ejaan lain atau isi koordinat.</span>'; return; }
+                box.innerHTML = res.map((p, i) => `<button type="button" class="b om-place" role="listitem" data-i="${i}">${esc(p.name)}<span class="mu">${esc([p.admin1, p.country].filter(Boolean).join(', '))}</span></button>`).join('');
+                box.querySelectorAll('.om-place').forEach(b => b.onclick = () => {
+                    const p = res[+b.dataset.i]; $('om-lat').value = p.latitude.toFixed(4); $('om-lon').value = p.longitude.toFixed(4);
+                    omPlace = p.name; setPicked(); box.innerHTML = ''; omStatus('');
+                });
+            } catch (e) { console.error(e); box.innerHTML = ''; omStatus('Pencarian kota gagal. Periksa koneksi internet, atau isi lintang dan bujur langsung.'); }
+        }
+        $('om-find').onclick = findCity; $('om-city').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } };
+        $('om-go').onclick = async () => {
+            const lat = parseCoord($('om-lat').value, 90), lon = parseCoord($('om-lon').value, 180);
+            if (lat == null || lon == null) { omStatus('Isi lintang (-90 s.d. 90) dan bujur (-180 s.d. 180) yang valid.'); return; }
+            const per = $('om-period').value, today = isoDate(new Date());
+            let start, end = addDays(today, 1);
+            if (per === 'custom') {
+                start = $('om-start').value; end = $('om-end').value;
+                if (!start || !end || start > end) { omStatus('Tanggal mulai harus sebelum atau sama dengan tanggal akhir.'); return; }
+                const days = (parseTime(end) - parseTime(start)) / 864e5 + 1;
+                if (days > 100) { omStatus('Rentang maksimal 100 hari (sekitar 2.400 jam data).'); return; }
+            } else start = addDays(today, -Number(per));
+            const btn = $('om-go'); btn.disabled = true; btn.textContent = 'Mengambil data…'; omStatus('Menghubungi Open-Meteo…', 'ok');
+            try {
+                const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,us_aqi&timezone=auto&start_date=${addDays(start, -1)}&end_date=${end}`;
+                const r = await fetch(url), j = await r.json();
+                if (!r.ok || j.error) throw new Error(j.reason || ('HTTP ' + r.status));
+                const H = j.hourly, now = new Date(Date.now() + j.utc_offset_seconds * 1000).toISOString().slice(0, 16);
+                let rows = H.time.map((t, i) => ({ t: t.replace('T', ' '), date: parseTime(t), raw: t, x: [H.pm10[i], H.pm2_5[i], H.carbon_monoxide[i], H.nitrogen_dioxide[i], H.sulphur_dioxide[i], H.ozone[i]], aqi: H.us_aqi[i] }))
+                    .filter(r => r.raw <= now && r.x.every(v => v != null && Number.isFinite(v) && v >= 0));
+                if (!rows.length) throw new Error('Tidak ada data untuk periode ini.');
+                addRolling(rows);
+                const from = per === '1' ? rows[Math.max(0, rows.length - 24)].raw : start + 'T00:00';
+                rows = rows.filter(r => r.raw >= from && (per !== 'custom' || r.raw.slice(0, 10) <= end));
+                if (rows.length > MAX_DATA_ROWS) rows = rows.slice(-MAX_DATA_ROWS);
+                const label = `Open-Meteo ${omPlace || (f1(lat, 3) + ', ' + f1(lon, 3))} · ${rows[0].t.slice(0, 10)} s.d. ${rows[rows.length - 1].t.slice(0, 10)}`;
+                omStatus(`Berhasil: ${rows.length} jam data diambil.`, 'ok');
+                load(rows, 0, label, { lat: j.latitude, lon: j.longitude, elev: j.elevation, tz: j.timezone }, { ready: true });
+            } catch (e) {
+                console.error(e);
+                omStatus('Gagal mengambil data dari Open-Meteo (' + (e.message || 'koneksi') + '). Periksa koneksi internet, atau gunakan cara manual di bawah.');
+            } finally { btn.disabled = false; btn.textContent = 'Ambil & klasifikasikan'; }
+        };
+
+        /* ================== lokasi ================== */
+        function resolveLocationName(loc, key) {
+            if (locCache[key]) { const el = $('loc-name'); if (el) el.textContent = locCache[key]; return; }
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(loc.lat)}&lon=${encodeURIComponent(loc.lon)}&zoom=10&accept-language=id`)
+                .then(r => { if (!r.ok) throw new Error('Reverse geocoding gagal.'); return r.json(); })
+                .then(d => {
+                    const a = d && d.address ? d.address : {};
+                    const parts = [a.city || a.town || a.county || a.municipality || a.village || a.suburb, a.state, a.country].filter(Boolean);
+                    const label = parts.length ? parts.join(', ') : (d && d.display_name ? d.display_name.split(',').slice(0, 3).join(',').trim() : '');
+                    if (label) { locCache[key] = label; if (lastLocKey === key && $('loc-name')) $('loc-name').textContent = label; }
+                })
+                .catch(() => { if (lastLocKey === key && $('loc-name')) $('loc-name').textContent = 'Nama lokasi tidak tersedia saat ini'; });
+        }
+        function renderLocation(card) {
+            if (!activeLocation) { card.style.display = 'none'; lastLocKey = ''; return; }
+            const { lat, lon } = activeLocation, key = `${lat.toFixed(4)},${lon.toFixed(4)},${activeLocation.elev ?? ''},${activeLocation.tz || ''}`;
+            card.style.display = 'flex';
+            if (lastLocKey === key) return;
+            lastLocKey = key;
+            const latText = `${Math.abs(lat).toFixed(4).replace('.', ',')}° ${lat >= 0 ? 'LU' : 'LS'}`, lonText = `${Math.abs(lon).toFixed(4).replace('.', ',')}° ${lon >= 0 ? 'BT' : 'BB'}`;
+            const badges = [`<span class="loc-badge">Desimal: ${lat.toFixed(4)}, ${lon.toFixed(4)}</span>`];
+            if (activeLocation.elev != null) badges.push(`<span class="loc-badge">Elevasi: ${esc(activeLocation.elev)} m</span>`);
+            if (activeLocation.tz) badges.push(`<span class="loc-badge">Zona waktu: ${esc(activeLocation.tz)}</span>`);
+            const bbox = `${(lon - .08).toFixed(4)}%2C${(lat - .06).toFixed(4)}%2C${(lon + .08).toFixed(4)}%2C${(lat + .06).toFixed(4)}`;
+            card.innerHTML = `<div class="location-head"><div><span class="eyebrow">LOKASI DATA (LINTANG &amp; BUJUR)</span><h2 id="loc-name">Koordinat ${latText} · ${lonText}</h2><p class="location-coordinates">${latText} · ${lonText}</p><div class="location-meta">${badges.join('')}</div></div><a class="location-link" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=12/${lat}/${lon}" target="_blank" rel="noopener noreferrer">Lihat di peta <span aria-hidden="true">↗</span></a></div><iframe class="location-map" title="Peta lokasi data" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}"></iframe>`;
+            resolveLocationName(activeLocation, key);
+        }
+
+        /* ================== dashboard ================== */
+        const curF = () => $('feat').value, curM = () => $('mod').value;
+        function catOf(r, m = curM(), f = curF()) {
+            if (m === 'Rumus') return aqiCat((f === 'f8' ? r.aqi24 : r.aqiJ).v);
+            return M.names[r.p[f][m]];
+        }
+        const truthOf = r => r.aqi == null ? null : aqiCat(r.aqi);
+        const mkChart = (id, cfg) => { if (ch[id]) ch[id].destroy(); if (hasChart()) ch[id] = new Chart($(id), cfg); };
+        function latestIndex() {
+            let b = data.length - 1, bt = -Infinity;
+            data.forEach((r, i) => { if (r.date && r.date.getTime() >= bt) { bt = r.date.getTime(); b = i; } });
+            return b;
+        }
+        function renderNow() {
+            const i = latestIndex(), r = data[i], c = catOf(r), h = HEALTH[c], a = curF() === 'f8' ? r.aqi24 : r.aqiJ;
+            $('now').style.setProperty('--cat', colOf(c));
+            $('now').innerHTML = `<div class="now-main"><span class="eyebrow">KONDISI ${r.date ? 'TERAKHIR · ' + esc(r.t) : 'BARIS TERAKHIR'}</span>
+                <div class="now-cat">${esc(c)}</div>
+                <p class="mu" style="margin:0">Menurut ${curM() === 'Rumus' ? 'rumus US AQI' : esc(curM())} · ${curF() === 'f8' ? 'fitur + rata-rata 24 jam' : 'fitur per jam'}</p></div>
+                <div class="now-stats">
+                  <div><span>US AQI (rumus)</span><b>${a.v}</b><small>dominan ${a.dom}</small></div>
+                  <div><span>ISPU (perkiraan)</span><b>${r.ispu.v}</b><small>${ispuChip(r.ispu.v)}</small></div>
+                  <div><span>PM2.5 sekarang</span><b>${f1(r.x[1])}</b><small>rata-rata 24 jam ${f1(r.x24[0])} µg/m³</small></div>
+                </div>
+                <div class="now-health"><b>${esc(h[0])}</b><p>${esc(h[1])}</p><button class="b" type="button" id="now-detail">Lihat penjelasan baris ini</button></div>`;
+            $('now-detail').onclick = () => { selected = i; renderDetail(); $('table-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        }
+        function renderTruth() {
+            const rows = data.filter(r => r.aqi != null), card = $('truth-card');
+            card.hidden = !rows.length; if (!rows.length) return null;
+            const acc = (m, f) => rows.filter(r => catOf(r, m, f) === truthOf(r)).length / rows.length;
+            const outside = rows.filter(r => ['Baik', 'Berbahaya'].includes(truthOf(r))).length;
+            const overlap = srcLabel.startsWith('Data contoh') ? 0 : rows.filter(r => r.t && r.t.slice(0, 10) >= M.info.start && r.t.slice(0, 10) <= M.info.end).length;
+            $('truth').innerHTML = '<tr><th>Cara</th><th>Per jam</th><th>+ Rata-rata 24 jam</th></tr>' +
+                MODS.concat(['Rumus']).map(m => `<tr><td>${m === 'Rumus' ? 'Rumus US AQI' : m}</td><td>${pct(acc(m, 'f6'))}</td><td><b>${pct(acc(m, 'f8'))}</b></td></tr>`).join('') +
+                `<tr><td colspan="3" class="l mu">${rows.length} baris memiliki US AQI Open-Meteo.` + (outside ? ` ${outside} baris berkategori Baik/Berbahaya yang tidak ada di data latih, sehingga model pasti salah di baris tersebut.` : '') + (overlap ? ` ${overlap} baris berada pada periode data latih (${M.info.start} s.d. ${M.info.end}); jika lokasinya Pekanbaru, sebagian baris ini sudah "dilihat" model saat belajar, jadi angkanya terlalu optimistis.` : '') + '</td></tr>';
+            return acc(curM(), curF());
+        }
+        function draw() {
+            const has = data.length > 0; updateStepper(has);
+            const card = $('upload-location');
+            if (!has) { $('res').style.display = 'none'; renderLocation(card); return; }
+            $('res').style.display = 'block'; renderLocation(card);
+            const f = curF(), n = data.length, cats = data.map(r => catOf(r));
+            const cnt = {}; cats.forEach(c => cnt[c] = (cnt[c] || 0) + 1);
+            const present = CATS.filter(c => cnt[c]);
+            const avg = NM.map((_, j) => data.reduce((s, r) => s + r.x[j], 0) / n), mx = NM.map((_, j) => Math.max(...data.map(r => r.x[j])));
+            const top = present.reduce((a, b) => cnt[b] > cnt[a] ? b : a, present[0]);
+            const agree = data.filter(r => r.p[f].KNN === r.p[f].SVM && r.p[f].SVM === r.p[f]['Naive Bayes']).length;
+            const tAcc = renderTruth(); renderNow();
+            const kp = [['Jumlah baris', n, 'var(--ac)'], ['Kategori terbanyak', top, colOf(top)], ['Rata-rata PM2.5', f1(avg[1]) + ' µg/m³', 'var(--ac2)'], ['PM2.5 maksimum', f1(mx[1]) + ' µg/m³', 'var(--ac2)'],
+            ['Sangat Tidak Sehat', (cnt['Sangat Tidak Sehat'] || 0) + ' (' + f1((cnt['Sangat Tidak Sehat'] || 0) / n * 100) + '%)', colOf('Sangat Tidak Sehat')], ['Ketiga model sepakat', pct(agree / n), 'var(--ac)']];
+            if (tAcc != null) kp.push(['Cocok dgn US AQI Open-Meteo', pct(tAcc), 'var(--ac)']);
+            $('kp').innerHTML = kp.map(a => `<div class="k" style="border-top-color:${a[2]}"><span>${a[0]}</span><b>${esc(a[1])}</b></div>`).join('');
+            const o = { maintainAspectRatio: false, animation: n > 800 ? false : undefined }, nl = { legend: { display: false } };
+            mkChart('c1', { type: 'doughnut', data: { labels: present, datasets: [{ data: present.map(c => cnt[c]), backgroundColor: present.map(colOf), borderColor: cv('--card') }] }, options: { ...o, cutout: '58%', plugins: { legend: { position: 'bottom' } } } });
+            mkChart('c5', { type: 'bar', data: { labels: NM, datasets: [{ label: 'Rata-rata', data: avg, backgroundColor: cv('--ac'), borderRadius: 6 }, { label: 'Maksimum', data: mx, backgroundColor: cv('--ac2') + '55', borderRadius: 6 }] }, options: { ...o, scales: { y: { type: 'logarithmic' } }, plugins: { legend: { position: 'bottom' } } } });
+            const idx = data.map((r, i) => r.t || ('#' + (i + 1)));
+            mkChart('c2', { type: 'line', data: { labels: idx, datasets: [{ label: 'PM2.5', data: data.map(r => r.x[1]), borderColor: cv('--mu') + '88', borderWidth: 1.2, pointRadius: n > 300 ? 2 : 4, pointBackgroundColor: cats.map(colOf), pointBorderWidth: 0 }, { label: 'Rata-rata 24 jam', data: data.map(r => r.x24[0]), borderColor: cv('--ac'), borderWidth: 2, borderDash: [6, 4], pointRadius: 0 }] }, options: { ...o, plugins: nl, scales: { x: { ticks: { maxTicksLimit: 8 } } } } });
+            const t10 = data.map((r, i) => ({ v: r.x[1], c: cats[i], l: idx[i] })).sort((a, b) => b.v - a.v).slice(0, 10);
+            mkChart('c3', { type: 'bar', data: { labels: t10.map(a => a.l), datasets: [{ data: t10.map(a => a.v), backgroundColor: t10.map(a => colOf(a.c)), barThickness: 3 }, { type: 'line', data: t10.map(a => a.v), showLine: false, pointRadius: 8, pointBackgroundColor: t10.map(a => colOf(a.c)), pointBorderColor: cv('--card'), pointBorderWidth: 2 }] }, options: { ...o, plugins: nl } });
+            const pr = present.map(c => { const rs = data.filter((_, i) => cats[i] === c); return { c, m: NM.map((_, j) => rs.reduce((s, r) => s + r.x[j], 0) / rs.length) }; });
+            const lo = NM.map((_, j) => Math.min(...pr.map(p => p.m[j]))), hi = NM.map((_, j) => Math.max(...pr.map(p => p.m[j])));
+            mkChart('c4', { type: 'radar', data: { labels: NM, datasets: pr.map(p => ({ label: p.c, data: p.m.map((v, j) => hi[j] > lo[j] ? (v - lo[j]) / (hi[j] - lo[j]) : .5), borderColor: colOf(p.c), backgroundColor: colOf(p.c) + '33', pointRadius: 2 })) }, options: { ...o, scales: { r: { ticks: { display: false }, suggestedMin: 0, suggestedMax: 1 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } } });
+            const ways = MODS.concat(['Rumus']), wc = ways.map(m => data.map(r => catOf(r, m, f)));
+            const allCats = CATS.filter(c => wc.some(a => a.includes(c)));
+            mkChart('c6', { type: 'bar', data: { labels: allCats.map(c => SHORT[c]), datasets: ways.map((m, i) => ({ label: m === 'Rumus' ? 'Rumus AQI' : m, data: allCats.map(c => wc[i].filter(v => v === c).length), backgroundColor: ['#0b6e86', '#e23a3a', '#8fa7b5', '#2e9b47'][i], borderRadius: 5 })) }, options: { ...o, plugins: { legend: { position: 'bottom' } } } });
+            const ic = [0, 0, 0, 0, 0]; data.forEach(r => ic[ispuCat(r.ispu.v)]++);
+            $('ispu-bars').innerHTML = ISPU_CATS.map((c, i) => `<div class="hbar"><span>${c[0]}</span><div class="hbar-track"><div style="width:${ic[i] / n * 100}%;background:${c[1]}"></div></div><b>${ic[i]}</b></div>`).join('');
+            renderTable(cats); renderDetail();
+        }
+        function renderTable(cats) {
+            const f = curF(), m = curM(), show = data.slice(0, 300);
+            $('tb').innerHTML = '<thead><tr><th>#</th><th>Waktu</th>' + NM.map(x => `<th>${x}</th>`).join('') + '<th>PM2.5 24j</th><th>Hasil (' + (m === 'Rumus' ? 'Rumus' : esc(m)) + ')</th><th>KNN</th><th>SVM</th><th>NB</th><th>US AQI</th><th>ISPU</th></tr></thead><tbody>' +
+                show.map((r, i) => `<tr data-i="${i}" tabindex="0" class="${i === selected ? 'sel' : ''}"><td>${i + 1}</td><td class="l">${esc(r.t || '-')}</td>` + r.x.map(v => `<td>${f1(v)}</td>`).join('') + `<td>${f1(r.x24[0])}</td><td class="l">${chip(cats[i])}</td>` + MODS.map(mo => `<td class="l">${chip(M.names[r.p[f][mo]])}</td>`).join('') + `<td>${(f === 'f8' ? r.aqi24 : r.aqiJ).v}</td><td>${r.ispu.v}</td></tr>`).join('') + '</tbody>';
+            $('tn').textContent = data.length > 300 ? `Menampilkan 300 baris pertama dari ${data.length} baris. Grafik dan unduhan memakai seluruh data.` : '';
+        }
+        const pickRow = el => { const tr = el.closest('tr[data-i]'); if (!tr) return; selected = +tr.dataset.i; renderDetail(); document.querySelectorAll('#tb tr.sel').forEach(t => t.classList.remove('sel')); tr.classList.add('sel'); $('detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+        $('tb').onclick = e => pickRow(e.target); $('tb').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickRow(e.target); } };
+        function renderDetail() {
+            const box = $('detail');
+            if (selected < 0 || !data[selected]) { box.hidden = true; return; }
+            const r = data[selected], f = curF(), full = predictSet(r, f, true), c = catOf(r), a = f === 'f8' ? r.aqi24 : r.aqiJ;
+            const order = [1, 3, 2, 0]; // Sedang, TSKS, TS, STS
+            const bars = (sc, kind) => order.map(k => `<div class="hbar sm"><span>${SHORT[M.names[k]]}</span><div class="hbar-track"><div style="width:${sc[k] * 100}%;background:${colOf(M.names[k])}"></div></div><b>${kind === 'svm' ? Math.round(sc[k] * 3) + '/3' : pct(sc[k])}</b></div>`).join('');
+            const expl = { KNN: 'Bobot suara 5 tetangga terdekat', SVM: 'Kemenangan dalam 3 duel antar-kategori', 'Naive Bayes': 'Peluang tiap kategori' };
+            const truth = truthOf(r);
+            box.hidden = false;
+            box.innerHTML = `<div class="detail-head"><div><span class="eyebrow">PENJELASAN BARIS #${selected + 1}${r.t ? ' · ' + esc(r.t) : ''}</span><h3 style="margin:4px 0">${chip(c)}</h3></div><button class="b" type="button" id="detail-close" aria-label="Tutup penjelasan">Tutup</button></div>
+              <div class="detail-grid">
+                <div><h4>Nilai yang dipakai</h4><ul class="plain">${NM.map((nm, j) => `<li><span>${nm}</span><b>${f1(r.x[j])}</b></li>`).join('')}
+                  <li><span>PM2.5 rata-rata 24 jam</span><b>${f1(r.x24[0])}</b></li><li><span>PM10 rata-rata 24 jam</span><b>${f1(r.x24[1])}</b></li></ul>
+                  <p class="mu">${r.hist >= 24 ? 'Rata-rata dihitung dari 24 jam riwayat.' : r.hist > 0 ? `Riwayat hanya ${r.hist} jam, rata-rata kurang lengkap.` : 'Tidak ada riwayat waktu; rata-rata 24 jam memakai nilai jam ini.'}</p></div>
+                <div><h4>Rumus resmi</h4><ul class="plain"><li><span>US AQI per jam</span><b>${r.aqiJ.v} · ${SHORT[aqiCat(r.aqiJ.v)]}</b></li><li><span>US AQI 24 jam</span><b>${r.aqi24.v} · ${SHORT[aqiCat(r.aqi24.v)]}</b></li><li><span>Polutan dominan</span><b>${a.dom}</b></li><li><span>ISPU (perkiraan)</span><b>${r.ispu.v}</b></li>${r.aqi != null ? `<li><span>US AQI Open-Meteo</span><b>${f1(r.aqi, 0)} · ${SHORT[truth]}</b></li>` : ''}</ul>
+                  <p class="mu">ISPU: ${ispuChip(r.ispu.v)} dominan ${r.ispu.dom}</p></div>
+                <div class="detail-models"><h4>Keyakinan model (${f === 'f8' ? '+ 24 jam' : 'per jam'})</h4>${MODS.map(mo => `<div class="dm"><div class="dm-head"><b>${mo}</b>${chip(M.names[full[mo].c])}</div><small class="mu">${expl[mo]}</small>${bars(full[mo].score, mo === 'SVM' ? 'svm' : '')}</div>`).join('')}</div>
+              </div>
+              <div class="health"><b>Saran kesehatan (${esc(c)}):</b> ${esc(HEALTH[c][0])} ${esc(HEALTH[c][1])}</div>`;
+            $('detail-close').onclick = () => { selected = -1; box.hidden = true; document.querySelectorAll('#tb tr.sel').forEach(t => t.classList.remove('sel')); };
+        }
+
+        /* ================== unduh hasil ================== */
+        function exportRows() {
+            const f = curF();
+            return data.map((r, i) => {
+                const o = { no: i + 1, waktu: r.t, pm10: r.x[0], pm2_5: r.x[1], co: r.x[2], no2: r.x[3], so2: r.x[4], o3: r.x[5], pm2_5_rata24j: r.x24[0], pm10_rata24j: r.x24[1], fitur_model: f === 'f8' ? '6 polutan + rata-rata 24 jam' : '6 polutan per jam' };
+                MODS.forEach(m => o['prediksi_' + m.toLowerCase().replace(' ', '_')] = M.names[r.p[f][m]]);
+                o.us_aqi_rumus_24j = r.aqi24.v; o.kategori_rumus_24j = aqiCat(r.aqi24.v); o.polutan_dominan = r.aqi24.dom;
+                o.ispu_perkiraan = r.ispu.v; o.kategori_ispu = ISPU_CATS[ispuCat(r.ispu.v)][0];
+                if (r.aqi != null) { o.us_aqi_open_meteo = r.aqi; o.kategori_open_meteo = aqiCat(r.aqi); }
+                return o;
+            });
+        }
+        const fileBase = () => 'aeris_hasil_' + isoDate(new Date());
+        function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+        $('dl-csv').onclick = () => {
+            const rows = exportRows(), keys = [...new Set(rows.flatMap(Object.keys))];
+            const q = v => v == null ? '' : /[",\n;]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+            save(new Blob(['﻿' + [keys.join(','), ...rows.map(r => keys.map(k => q(r[k])).join(','))].join('\n')], { type: 'text/csv;charset=utf-8' }), fileBase() + '.csv');
+        };
+        $('dl-xlsx').onclick = () => {
+            if (typeof XLSX === 'undefined') { alertBox('Pustaka XLSX tidak tersedia. Gunakan unduhan CSV.'); return; }
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(exportRows()), 'Hasil');
+            XLSX.writeFile(wb, fileBase() + '.xlsx');
+        };
+        const alertBox = t => note(t);
+
+        /* ================== halaman kinerja ================== */
+        const L = ['STS', 'Sedang', 'TS', 'TSKS'];
+        $('rule-match').textContent = pct(M.info.ruleMatchAll);
+        $('baseline-note').textContent = `Sebagai pembanding, tebakan "selalu kategori terbanyak" mendapat akurasi ${fx(M.baseline.acc)} dan F1 macro ${fx(M.baseline.f1)}. Karena kategori tidak seimbang, F1 macro lebih membantu untuk membandingkan model.`;
+        (() => {
+            const S = M.sets, R = M.rules, row = (name, m, t, cls = '') => `<tr class="${cls}"><td class="l">${name}</td><td>${fx(m.acc)}</td><td>${fx(m.f1)}</td><td>${fx(m.rec)}</td><td>${fx(t ? t.acc : null)}</td><td>${fx(t ? t.f1 : null)}</td></tr>`;
+            $('cmp').innerHTML = '<tr><th>Cara</th><th>Akurasi</th><th>F1 macro</th><th>Recall STS</th><th>Akurasi uji waktu</th><th>F1 uji waktu</th></tr>' +
+                row('Tebak kategori terbanyak', M.baseline, null) + row('Rumus US AQI dari nilai per jam', R.jam.met, R.jam.time) +
+                MODS.map(m => row(m + ' · per jam', S.f6.met[m], S.f6.time[m])).join('') +
+                MODS.map(m => row(m + ' · + rata-rata 24 jam', S.f8.met[m], S.f8.time[m], 'hl')).join('') +
+                row('Rumus US AQI dari rata-rata 24 jam', R.h24.met, R.h24.time);
+        })();
+        function renderKinerja(f) {
+            const S = M.sets[f], best = k => Math.max(...MODS.map(n => S.met[n][k] || 0));
+            $('mt').innerHTML = '<tr><th>Model</th><th>Akurasi</th><th>F1 macro</th><th>Recall Sangat Tidak Sehat</th></tr>' + MODS.map(n => `<tr><td>${n}</td>` + ['acc', 'f1', 'rec'].map(k => `<td class="${S.met[n][k] === best(k) ? 'best' : ''}">${fx(S.met[n][k])}</td>`).join('') + '</tr>').join('');
+            const pm = v => v[0].toFixed(4).replace('.', ',') + ' ± ' + v[1].toFixed(4).replace('.', ',');
+            $('stab').innerHTML = '<tr><th>Model</th><th>F1 macro</th><th>Recall STS</th></tr>' + MODS.map(n => `<tr><td>${n}</td><td>${pm(S.cv[n].f1)}</td><td>${pm(S.cv[n].rec)}</td></tr>`).join('');
+            $('timet').innerHTML = '<tr><th>Model</th><th>Akurasi</th><th>F1 macro</th></tr>' + MODS.map(n => `<tr><td>${n}</td><td>${fx(S.time[n].acc)}</td><td>${fx(S.time[n].f1)}</td></tr>`).join('');
+            $('cms').innerHTML = MODS.map(n => {
+                const c = [0, 1, 2, 3].map(() => [0, 0, 0, 0]); M.val.y.forEach((a, i) => c[a][S.pred[n][i]]++);
+                let h = `<div><h3>${n}</h3><div class="cm"><div></div>` + L.map(x => `<div><b>${x}</b></div>`).join('');
+                c.forEach((r, i) => { const s = r.reduce((a, b) => a + b, 0); h += `<div><b>${L[i]}</b></div>` + r.map((v, j) => `<div style="background:color-mix(in srgb,${i === j ? 'var(--ac)' : 'var(--ac2)'} ${Math.round(v / s * 85)}%,transparent)">${v}</div>`).join(''); });
+                return h + '</div></div>';
+            }).join('');
+            if (hasChart()) mkChart('metric-chart', { type: 'bar', data: { labels: MODS, datasets: [['Akurasi', 'acc', '#0b6e86'], ['F1 macro', 'f1', '#8fa7b5'], ['Recall STS', 'rec', '#e23a3a']].map(a => ({ label: a[0], data: MODS.map(n => S.met[n][a[1]]), backgroundColor: a[2], borderRadius: 5 })) }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 1 } }, plugins: { legend: { position: 'bottom' } } } });
+        }
+        document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); renderKinerja(b.dataset.f); });
+        renderKinerja('f8');
+    </script>
+</body>
+
+</html>
