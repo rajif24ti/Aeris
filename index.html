@@ -15,6 +15,10 @@
         crossorigin="anonymous"></script>
     <script>window.XLSX || document.write('<script src="lib/xlsx.full.min.js"><\/script>');</script>
     <script src="model.js"></script>
+    <meta name="theme-color" content="#07070d">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="style.css">
     <style>
         .example-box {
@@ -61,21 +65,43 @@
 </head>
 
 <body>
-    <header>
-        <div class="in">
-            <div class="brand">
-                <img class="logo" src="icon/aeris-logo-icon.png" alt="Logo Aeris" width="48" height="48">
+    <div class="app">
+        <aside class="side">
+            <a class="brand" href="#dashboard" aria-label="Aeris, ke Dashboard">
+                <img class="logo" src="icon/aeris-logo-icon.png" alt="" width="40" height="40">
                 <div>
-                    <h1>Aeris</h1>
-                    <p>Dashboard klasifikasi kualitas udara: KNN, SVM, dan Naive Bayes</p>
+                    <p class="brand-name">Aeris.</p>
+                    <p class="brand-sub">Klasifikasi Kualitas Udara</p>
+                </div>
+            </a>
+            <nav id="nav" aria-label="Menu utama">
+                <button data-t="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Dashboard</span></button>
+                <button data-t="kinerja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span>Kinerja Model</span></button>
+                <button data-t="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profil</span></button>
+            </nav>
+            <div class="side-promo">
+                <b>Cek udara sekarang</b>
+                <p>Ambil data 24 jam terakhir dari Open-Meteo untuk lokasi yang dipilih, lalu langsung klasifikasikan.</p>
+                <button class="b p" type="button" id="side-go">Ambil 24 jam terakhir</button>
+            </div>
+        </aside>
+        <div class="panel">
+            <div class="topbar">
+                <form class="top-search" id="top-search-form" role="search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input id="top-search" type="search" placeholder="Cari kota untuk data Open-Meteo, mis. Pekanbaru" aria-label="Cari kota" autocomplete="off">
+                </form>
+                <div class="top-right">
+                    <span class="top-title" id="top-title">Dashboard</span>
+                    <a class="avatar" href="#profil" title="Profil developer" aria-label="Profil developer">RA</a>
                 </div>
             </div>
-            <nav id="nav"><button data-t="dashboard">Dashboard</button><button data-t="kinerja">Kinerja
-                    Model</button><button data-t="profil">Profil</button></nav>
-        </div>
-    </header>
     <main>
         <section id="dashboard">
+            <div class="page-head">
+                <h1>Dashboard</h1>
+                <p>Klasifikasi kategori kualitas udara dengan KNN, SVM, dan Naive Bayes.</p>
+            </div>
             <div class="stepper" id="stepper" aria-label="Tahapan penggunaan dashboard">
                 <button type="button" class="step-pill on" id="st1" data-target="step-1">
                     <span class="step-num">1</span>
@@ -203,32 +229,8 @@
                     <span class="eyebrow">LANGKAH 3</span>
                     <h2>Dashboard klasifikasi &amp; lokasi data</h2>
                 </div>
-                <div class="card picker-card">
-                    <div class="model-picker">
-                        <label class="model-picker-title" for="mod">Model utama</label>
-                        <select id="mod">
-                            <option>SVM</option>
-                            <option>KNN</option>
-                            <option>Naive Bayes</option>
-                            <option value="Rumus">Rumus US AQI (pembanding)</option>
-                        </select>
-                    </div>
-                    <div class="model-picker">
-                        <label class="model-picker-title" for="feat">Fitur model</label>
-                        <select id="feat">
-                            <option value="f8">+ Rata-rata 24 jam (disarankan)</option>
-                            <option value="f6">Per jam saja (sesuai laporan)</option>
-                        </select>
-                    </div>
-                    <p class="model-picker-hint" id="model-picker-hint">Model utama menentukan warna dan ringkasan di
-                        dashboard; semua model tetap dibandingkan di tabel.</p>
-                    <div class="row export-row">
-                        <button class="b" type="button" id="dl-csv">Unduh hasil (CSV)</button>
-                        <button class="b" type="button" id="dl-xlsx">Unduh hasil (XLSX)</button>
-                    </div>
-                </div>
-                <div class="card location-card" id="upload-location" style="display:none"></div>
-                <div class="card now-card" id="now"></div>
+                <div class="res-grid">
+                <div class="res-main">
                 <p class="msg" id="chart-warning" role="status" hidden>Grafik tidak tersedia karena pustaka grafik gagal
                     dimuat. Prediksi, tabel, dan unduhan tetap dapat digunakan.</p>
                 <div class="kp" id="kp"></div>
@@ -240,7 +242,7 @@
                         <table id="truth" style="min-width:420px"></table>
                     </div>
                 </div>
-                <div class="grid dashboard-charts" style="margin-top:14px">
+                <div class="grid dashboard-charts">
                     <div class="card chart-distribution">
                         <h3>Sebaran kategori (model utama)</h3>
                         <div class="cw"><canvas id="c1"></canvas></div>
@@ -266,12 +268,6 @@
                         <h3>Perbandingan tebakan model &amp; rumus</h3>
                         <div class="cw"><canvas id="c6"></canvas></div>
                     </div>
-                    <div class="card chart-ispu">
-                        <h3>Kategori ISPU (perkiraan, standar Indonesia)</h3>
-                        <div id="ispu-bars"></div>
-                        <p class="mu">Dihitung dari rumus ISPU PermenLHK No. 14/2020 memakai rata-rata 24 jam PM dan
-                            nilai per jam gas. Perkiraan, bukan ISPU resmi stasiun KLHK.</p>
-                    </div>
                 </div>
                 <div class="card" id="table-card">
                     <div class="step-head">
@@ -284,10 +280,50 @@
                     </div>
                     <p class="mu" id="tn"></p>
                 </div>
+                </div>
+                <aside class="res-side" aria-label="Pilihan model dan kondisi terakhir">
+                <div class="card picker-card">
+                    <div class="model-picker">
+                        <label class="model-picker-title" for="mod">Model utama</label>
+                        <select id="mod">
+                            <option>SVM</option>
+                            <option>KNN</option>
+                            <option>Naive Bayes</option>
+                            <option value="Rumus">Rumus US AQI (pembanding)</option>
+                        </select>
+                    </div>
+                    <div class="model-picker">
+                        <label class="model-picker-title" for="feat">Fitur model</label>
+                        <select id="feat">
+                            <option value="f8">+ Rata-rata 24 jam (disarankan)</option>
+                            <option value="f6">Per jam saja (sesuai laporan)</option>
+                        </select>
+                    </div>
+                    <p class="model-picker-hint" id="model-picker-hint">Model utama menentukan warna dan ringkasan di
+                        dashboard; semua model tetap dibandingkan di tabel.</p>
+                    <div class="export-row">
+                        <button class="b" type="button" id="dl-csv">Unduh hasil (CSV)</button>
+                        <button class="b" type="button" id="dl-xlsx">Unduh hasil (XLSX)</button>
+                    </div>
+                </div>
+                <div class="card now-card" id="now"></div>
+                <div class="card location-card" id="upload-location" style="display:none"></div>
+                <div class="card chart-ispu">
+                        <h3>Kategori ISPU (perkiraan, standar Indonesia)</h3>
+                        <div id="ispu-bars"></div>
+                        <p class="mu">Dihitung dari rumus ISPU PermenLHK No. 14/2020 memakai rata-rata 24 jam PM dan
+                            nilai per jam gas. Perkiraan, bukan ISPU resmi stasiun KLHK.</p>
+                    </div>
+                </aside>
+                </div>
             </div>
         </section>
 
         <section id="kinerja">
+            <div class="page-head">
+                <h1>Kinerja Model</h1>
+                <p>Cara kerja tiga model, hasil evaluasi, dan temuan rata-rata 24 jam.</p>
+            </div>
             <div class="card">
                 <h2>Kenali tiga model</h2>
                 <p class="mu">Ketiganya belajar dari contoh data polutan yang sudah memiliki kategori kualitas udara,
@@ -454,6 +490,10 @@
         </section>
 
         <section id="profil">
+            <div class="page-head">
+                <h1>Profil</h1>
+                <p>Tentang developer dan aplikasi Aeris.</p>
+            </div>
             <div class="card developer-card">
                 <div class="developer-heading">
                     <img class="developer-photo" src="icon/FotoRajip.jpeg" alt="Foto M. Rajif Dauta Abimanyu"
@@ -490,6 +530,8 @@
             </div>
         </section>
     </main>
+        </div>
+    </div>
     <script>
         /* ================== data & util ================== */
         const M = window.M;
@@ -698,12 +740,14 @@
         let data = [], ch = {}, activeLocation = null, lastLocKey = '', locCache = {}, srcLabel = '', selected = -1;
         const hasChart = () => typeof window.Chart === 'function';
         if (!hasChart()) { $('chart-warning').hidden = false; $('metric-chart-warning').hidden = false; }
-        else { Chart.defaults.color = cv('--mu'); Chart.defaults.borderColor = cv('--bd'); Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; }
+        else { Chart.defaults.color = cv('--mu'); Chart.defaults.borderColor = cv('--bd'); Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; try { Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: '#16162a', borderColor: '#ffffff26', borderWidth: 1, padding: 10, cornerRadius: 12, titleColor: '#f4f4fa', bodyColor: '#d9d9e8' }); Object.assign(Chart.defaults.plugins.legend.labels, { usePointStyle: true, boxHeight: 8 }); } catch (e) { console.warn(e); } }
+        // isi batang bergradasi (transparan di bawah, terang di atas) seperti batang kaca di referensi
+        const grad = (hex, a1, a2) => c => { const ch = c.chart, ar = ch.chartArea; if (!ar) return hex + a2; const g = ch.ctx.createLinearGradient(0, ar.bottom, 0, ar.top); g.addColorStop(0, hex + a1); g.addColorStop(1, hex + a2); return g; };
         const TRAIN_RANGE = NM.map((_, j) => { let mn = Infinity, mx = -Infinity; M.sets.f6.train.X.forEach(r => { mn = Math.min(mn, r[j]); mx = Math.max(mx, r[j]); }); return [mn, mx]; });
         const pre = M.preset.find(p => p.kelas === 'Tidak Sehat') || M.preset[0];
         $('mf').innerHTML = NM.map((n, i) => `<div><label for="m${i}">${n}</label><input id="m${i}" type="number" min="0" step="0.1" value="${pre.v[i]}"></div>`).join('');
 
-        function tab(t) { if (!['dashboard', 'kinerja', 'profil'].includes(t)) t = 'dashboard'; document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === t)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); }
+        function tab(t) { if (!['dashboard', 'kinerja', 'profil'].includes(t)) t = 'dashboard'; document.querySelectorAll('main > section').forEach(s => s.classList.toggle('on', s.id === t)); document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); const tt = document.getElementById('top-title'); if (tt) tt.textContent = { dashboard: 'Dashboard', kinerja: 'Kinerja Model', profil: 'Profil' }[t]; }
         document.querySelectorAll('nav button').forEach(b => b.onclick = () => { const n = b.dataset.t; if (location.hash === '#' + n) { tab(n); scrollTo({ top: 0, behavior: 'instant' }); } else location.hash = n; });
         addEventListener('hashchange', () => { tab(location.hash.slice(1)); scrollTo({ top: 0, behavior: 'instant' }); }); tab(location.hash.slice(1));
 
@@ -823,6 +867,19 @@
                 });
             } catch (e) { console.error(e); box.innerHTML = ''; omStatus('Pencarian kota gagal. Periksa koneksi internet, atau isi lintang dan bujur langsung.'); }
         }
+        // pencarian di topbar: pindah ke Dashboard lalu cari kota di Langkah 1
+        $('top-search-form').onsubmit = e => {
+            e.preventDefault();
+            const q = $('top-search').value.trim(); if (!q) return;
+            if (location.hash !== '#dashboard') location.hash = 'dashboard'; else tab('dashboard');
+            $('om-city').value = q; findCity();
+            setTimeout(() => $('step-1').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        };
+        // tombol samping: ambil 24 jam terakhir untuk lokasi yang dipilih
+        $('side-go').onclick = () => {
+            if (location.hash !== '#dashboard') location.hash = 'dashboard'; else tab('dashboard');
+            $('om-period').value = '1'; $('om-dates').hidden = true; $('om-go').click();
+        };
         $('om-find').onclick = findCity; $('om-city').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } };
         $('om-go').onclick = async () => {
             const lat = parseCoord($('om-lat').value, 90), lon = parseCoord($('om-lon').value, 180);
@@ -940,10 +997,10 @@
             if (tAcc != null) kp.push(['Cocok dgn US AQI Open-Meteo', pct(tAcc), 'var(--ac)']);
             $('kp').innerHTML = kp.map(a => `<div class="k" style="border-top-color:${a[2]}"><span>${a[0]}</span><b>${esc(a[1])}</b></div>`).join('');
             const o = { maintainAspectRatio: false, animation: n > 800 ? false : undefined }, nl = { legend: { display: false } };
-            mkChart('c1', { type: 'doughnut', data: { labels: present, datasets: [{ data: present.map(c => cnt[c]), backgroundColor: present.map(colOf), borderColor: cv('--card') }] }, options: { ...o, cutout: '58%', plugins: { legend: { position: 'bottom' } } } });
-            mkChart('c5', { type: 'bar', data: { labels: NM, datasets: [{ label: 'Rata-rata', data: avg, backgroundColor: cv('--ac'), borderRadius: 6 }, { label: 'Maksimum', data: mx, backgroundColor: cv('--ac2') + '55', borderRadius: 6 }] }, options: { ...o, scales: { y: { type: 'logarithmic' } }, plugins: { legend: { position: 'bottom' } } } });
+            mkChart('c1', { type: 'doughnut', data: { labels: present, datasets: [{ data: present.map(c => cnt[c]), backgroundColor: present.map(colOf), borderColor: '#12121e', borderWidth: 4, borderRadius: 8, spacing: 2 }] }, options: { ...o, cutout: '72%', plugins: { legend: { position: 'bottom' } } } });
+            mkChart('c5', { type: 'bar', data: { labels: NM, datasets: [{ label: 'Rata-rata', data: avg, backgroundColor: grad(cv('--ac'), '40', 'f2'), borderColor: cv('--ac'), borderWidth: 1, borderRadius: 10, borderSkipped: false }, { label: 'Maksimum', data: mx, backgroundColor: grad(cv('--ac2'), '14', '66'), borderColor: cv('--ac2') + '99', borderWidth: 1, borderRadius: 10, borderSkipped: false }] }, options: { ...o, scales: { y: { type: 'logarithmic' } }, plugins: { legend: { position: 'bottom' } } } });
             const idx = data.map((r, i) => r.t || ('#' + (i + 1)));
-            mkChart('c2', { type: 'line', data: { labels: idx, datasets: [{ label: 'PM2.5', data: data.map(r => r.x[1]), borderColor: cv('--mu') + '88', borderWidth: 1.2, pointRadius: n > 300 ? 2 : 4, pointBackgroundColor: cats.map(colOf), pointBorderWidth: 0 }, { label: 'Rata-rata 24 jam', data: data.map(r => r.x24[0]), borderColor: cv('--ac'), borderWidth: 2, borderDash: [6, 4], pointRadius: 0 }] }, options: { ...o, plugins: nl, scales: { x: { ticks: { maxTicksLimit: 8 } } } } });
+            mkChart('c2', { type: 'line', data: { labels: idx, datasets: [{ label: 'PM2.5', data: data.map(r => r.x[1]), borderColor: cv('--mu') + '88', borderWidth: 1.2, pointRadius: n > 300 ? 2 : 4, pointBackgroundColor: cats.map(colOf), pointBorderWidth: 0 }, { label: 'Rata-rata 24 jam', data: data.map(r => r.x24[0]), borderColor: cv('--ac2'), borderWidth: 2, borderDash: [6, 4], pointRadius: 0, fill: 'origin', backgroundColor: grad(cv('--ac'), '00', '38'), tension: .35 }] }, options: { ...o, plugins: nl, scales: { x: { ticks: { maxTicksLimit: 8 } } } } });
             const t10 = data.map((r, i) => ({ v: r.x[1], c: cats[i], l: idx[i] })).sort((a, b) => b.v - a.v).slice(0, 10);
             mkChart('c3', { type: 'bar', data: { labels: t10.map(a => a.l), datasets: [{ data: t10.map(a => a.v), backgroundColor: t10.map(a => colOf(a.c)), barThickness: 3 }, { type: 'line', data: t10.map(a => a.v), showLine: false, pointRadius: 8, pointBackgroundColor: t10.map(a => colOf(a.c)), pointBorderColor: cv('--card'), pointBorderWidth: 2 }] }, options: { ...o, plugins: nl } });
             const pr = present.map(c => { const rs = data.filter((_, i) => cats[i] === c); return { c, m: NM.map((_, j) => rs.reduce((s, r) => s + r.x[j], 0) / rs.length) }; });
@@ -951,7 +1008,7 @@
             mkChart('c4', { type: 'radar', data: { labels: NM, datasets: pr.map(p => ({ label: p.c, data: p.m.map((v, j) => hi[j] > lo[j] ? (v - lo[j]) / (hi[j] - lo[j]) : .5), borderColor: colOf(p.c), backgroundColor: colOf(p.c) + '33', pointRadius: 2 })) }, options: { ...o, scales: { r: { ticks: { display: false }, suggestedMin: 0, suggestedMax: 1 } }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } } });
             const ways = MODS.concat(['Rumus']), wc = ways.map(m => data.map(r => catOf(r, m, f)));
             const allCats = CATS.filter(c => wc.some(a => a.includes(c)));
-            mkChart('c6', { type: 'bar', data: { labels: allCats.map(c => SHORT[c]), datasets: ways.map((m, i) => ({ label: m === 'Rumus' ? 'Rumus AQI' : m, data: allCats.map(c => wc[i].filter(v => v === c).length), backgroundColor: ['#0b6e86', '#e23a3a', '#8fa7b5', '#2e9b47'][i], borderRadius: 5 })) }, options: { ...o, plugins: { legend: { position: 'bottom' } } } });
+            mkChart('c6', { type: 'bar', data: { labels: allCats.map(c => SHORT[c]), datasets: ways.map((m, i) => ({ label: m === 'Rumus' ? 'Rumus AQI' : m, data: allCats.map(c => wc[i].filter(v => v === c).length), backgroundColor: ['#7b6cf6', '#8ee3f5', '#c3bdfb', '#5ee0a0'][i], borderRadius: 8, borderSkipped: false })) }, options: { ...o, plugins: { legend: { position: 'bottom' } } } });
             const ic = [0, 0, 0, 0, 0]; data.forEach(r => ic[ispuCat(r.ispu.v)]++);
             $('ispu-bars').innerHTML = ISPU_CATS.map((c, i) => `<div class="hbar"><span>${c[0]}</span><div class="hbar-track"><div style="width:${ic[i] / n * 100}%;background:${c[1]}"></div></div><b>${ic[i]}</b></div>`).join('');
             renderTable(cats); renderDetail();
@@ -1036,7 +1093,7 @@
                 c.forEach((r, i) => { const s = r.reduce((a, b) => a + b, 0); h += `<div><b>${L[i]}</b></div>` + r.map((v, j) => `<div style="background:color-mix(in srgb,${i === j ? 'var(--ac)' : 'var(--ac2)'} ${Math.round(v / s * 85)}%,transparent)">${v}</div>`).join(''); });
                 return h + '</div></div>';
             }).join('');
-            if (hasChart()) mkChart('metric-chart', { type: 'bar', data: { labels: MODS, datasets: [['Akurasi', 'acc', '#0b6e86'], ['F1 macro', 'f1', '#8fa7b5'], ['Recall STS', 'rec', '#e23a3a']].map(a => ({ label: a[0], data: MODS.map(n => S.met[n][a[1]]), backgroundColor: a[2], borderRadius: 5 })) }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 1 } }, plugins: { legend: { position: 'bottom' } } } });
+            if (hasChart()) mkChart('metric-chart', { type: 'bar', data: { labels: MODS, datasets: [['Akurasi', 'acc', '#7b6cf6'], ['F1 macro', 'f1', '#8ee3f5'], ['Recall STS', 'rec', '#f2617a']].map(a => ({ label: a[0], data: MODS.map(n => S.met[n][a[1]]), backgroundColor: a[2], borderRadius: 8, borderSkipped: false })) }, options: { maintainAspectRatio: false, scales: { y: { min: 0, max: 1 } }, plugins: { legend: { position: 'bottom' } } } });
         }
         document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b)); renderKinerja(b.dataset.f); });
         renderKinerja('f8');
