@@ -401,8 +401,8 @@
                 <h2>Mengapa rata-rata 24 jam membuat model jauh lebih akurat?</h2>
                 <p>Label <code>kategori_aqi</code> berasal dari <code>us_aqi</code> Open-Meteo. Nilai ini dihitung dengan
                     rumus resmi US EPA dari <b>rata-rata 24 jam</b> PM2.5 dan PM10, bukan dari nilai satu jam saja.
-                    Ketika rumus EPA diterapkan pada rata-rata 24 jam, hasilnya cocok dengan <b id="rule-match"></b>
-                    label pada 97,6% data. Model yang hanya melihat nilai per jam tidak mengetahui riwayat
+                    Ketika rumus EPA diterapkan pada rata-rata 24 jam, hasilnya cocok dengan label pada <b id="rule-match"></b>
+                    data. Model yang hanya melihat nilai per jam tidak mengetahui riwayat
                     sebelumnya, sehingga akurasinya tertahan di sekitar 67–79%.</p>
                 <p>Dengan menambahkan dua fitur, yaitu rata-rata 24 jam PM2.5 dan PM10, ketiga model naik ke kisaran
                     94–96% pada data uji acak dan 88–92% pada uji berdasarkan waktu.</p>
@@ -492,22 +492,94 @@
         <section id="profil">
             <div class="page-head">
                 <h1>Profil</h1>
-                <p>Tentang developer dan aplikasi Aeris.</p>
+                <p>Pengembang, identitas project, dan informasi mata kuliah di balik Aeris.</p>
             </div>
-            <div class="card developer-card">
-                <div class="developer-heading">
-                    <img class="developer-photo" src="icon/FotoRajip.jpeg" alt="Foto M. Rajif Dauta Abimanyu"
-                        width="112" height="112">
-                    <div>
-                        <span class="eyebrow">DEVELOPER</span>
-                        <h2>M. Rajif Dauta Abimanyu</h2>
+
+            <div class="pf-scale" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+            <div class="card pf-hero">
+                <div class="pf-photo-ring">
+                    <img class="pf-photo" src="icon/FotoRajip.jpeg" alt="Foto M. Rajif Dauta Abimanyu" width="132"
+                        height="132">
+                </div>
+                <div class="pf-hero-body">
+                    <span class="pf-tag">Pengembang Aeris</span>
+                    <h2>M. Rajif Dauta Abimanyu</h2>
+                    <p>Mahasiswa Teknik Informatika, Politeknik Caltex Riau. Membangun Aeris sebagai Individual Project
+                        mata kuliah Machine Learning, dari persiapan data hingga aplikasi web yang dapat dipakai.</p>
+                    <div class="pf-badges">
+                        <span>NIM 2455301095</span>
+                        <span>Kelas 3 TI D</span>
+                        <span>Prodi Teknik Informatika</span>
+                    </div>
+                    <div class="pf-links">
+                        <a href="mailto:rajif24ti@mahasiswa.pcr.ac.id">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                            rajif24ti@mahasiswa.pcr.ac.id</a>
+                        <a href="https://github.com/rajif24ti" target="_blank" rel="noopener">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-5 4 5 4M16 8l5 4-5 4M14 5l-4 14"/></svg>
+                            github.com/rajif24ti</a>
                     </div>
                 </div>
-                <p class="developer-bio">Mahasiswa D4 Teknik Informatika<br>Politeknik Caltex Riau</p>
-                <p class="mu" style="margin-bottom:0">Dibuat untuk Individual Project mata kuliah Machine
-                    Learning.<br>Dosen pengampu: Assad
-                    Hidayat, S.Kom., M.Kom.<br>AIL/PLP: Rezky Kurniawan</p>
             </div>
+
+            <div class="pf-stats">
+                <div class="pf-stat s-good"><b>2.232</b><span>jam data kualitas udara Pekanbaru</span></div>
+                <div class="pf-stat s-mod"><b>6</b><span>polutan: PM10, PM2,5, CO, NO2, SO2, O3</span></div>
+                <div class="pf-stat s-usg"><b>3</b><span>model: KNN, SVM, Naive Bayes</span></div>
+                <div class="pf-stat s-bad"><b>97,6%</b><span>label cocok dengan rumus US AQI (EPA)</span></div>
+            </div>
+
+            <div class="pf-cols">
+                <div class="card pf-info">
+                    <h2>Identitas project</h2>
+                    <dl>
+                        <div><dt>Judul</dt><dd>Perbandingan Algoritma K-Nearest Neighbors, Support Vector Machine, dan
+                                Naive Bayes untuk Klasifikasi Kategori Kualitas Udara Kota Pekanbaru</dd></div>
+                        <div><dt>Dataset</dt><dd>Data kualitas udara per jam dari Open-Meteo, Pekanbaru (2.232 baris,
+                                14 kolom)</dd></div>
+                        <div><dt>Jenis masalah</dt><dd>Klasifikasi multikelas kategori US AQI</dd></div>
+                        <div><dt>Algoritma</dt><dd>KNN berbobot jarak, SVM kernel RBF, Gaussian Naive Bayes</dd></div>
+                        <div><dt>Fitur</dt><dd>PM10, PM2,5, CO, NO2, SO2, O3, ditambah rata-rata 24 jam PM2,5 dan PM10
+                            </dd></div>
+                        <div><dt>Hasil utama</dt><dd>Akurasi dengan rata-rata 24 jam 94–96% (data acak) dan 88–92% (uji
+                                berdasarkan waktu)</dd></div>
+                        <div><dt>Teknologi</dt><dd>Python, pandas, scikit-learn, HTML, CSS, JavaScript, GitHub, Netlify
+                            </dd></div>
+                    </dl>
+                </div>
+
+                <div class="card pf-course">
+                    <span class="pf-tag pf-tag-alt">MATA KULIAH</span>
+                    <h2>Machine Learning</h2>
+                    <dl>
+                        <div><dt>Dosen pengampu</dt><dd>Assad Hidayat, S.Kom., M.Kom.</dd></div>
+                        <div><dt>AIL / PLP</dt><dd>Rezky Kurniawan</dd></div>
+                        <div><dt>Tahun ajaran</dt><dd>2026/2027</dd></div>
+                        <div><dt>Institusi</dt><dd>Politeknik Caltex Riau</dd></div>
+                    </dl>
+                </div>
+            </div>
+
+            <h3 class="pf-sub">Perjalanan project</h3>
+            <div class="pf-steps">
+                <div class="pf-step st-1">
+                    <small>TAHAP 1</small>
+                    <b>Persiapan data</b>
+                    <p>Pembersihan data Open-Meteo, pelabelan kategori US AQI, dan pembagian data latih dan uji.</p>
+                </div>
+                <div class="pf-step st-2">
+                    <small>TAHAP 2</small>
+                    <b>Modelling dan evaluasi</b>
+                    <p>Tuning dengan GridSearchCV, uji lima random seed, dan uji berdasarkan waktu.</p>
+                </div>
+                <div class="pf-step st-3">
+                    <small>TAHAP AKHIR</small>
+                    <b>Deployment</b>
+                    <p>Aplikasi web Aeris dipublikasikan melalui GitHub dan Netlify.</p>
+                </div>
+            </div>
+
             <div class="card">
                 <h2>Tentang Aeris</h2>
                 <p>Aeris membantu membaca pola kualitas udara dengan mengelompokkan konsentrasi polutan ke kategori
